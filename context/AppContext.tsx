@@ -31,6 +31,7 @@ import {
 } from '@/lib/shop-api';
 import { dueChargesForOrder } from '@/lib/billing';
 import { tokenizeCard } from '@/lib/card';
+import { ESTIMATE_CONSENT_VERSION, normalizePersonName } from '@/lib/estimate-consent';
 import type {
   AccountState,
   Appointment,
@@ -93,6 +94,7 @@ type AppContextValue = {
     repairOrderId: string,
     status: Extract<EstimateStatus, 'approved' | 'declined'>,
     estimateId?: string,
+    signatureFullName?: string,
   ) => Promise<void>;
   sendMessage: (body: string) => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
@@ -520,13 +522,74 @@ export function AppProvider({ children }: { children: ReactNode }) {
       repairOrderId: string,
       status: Extract<EstimateStatus, 'approved' | 'declined'>,
       estimateId?: string,
+      signatureFullName?: string,
     ) => {
       if (liveWithShop && apiCustomerId) {
-        const next = await shopRespondEstimate(repairOrderId, apiCustomerId, status, estimateId);
+        const next = await shopRespondEstimate(
+          repairOrderId,
+          apiCustomerId,
+          status,
+          estimateId,
+          signatureFullName,
+        );
         if (next) setApiAccount(next);
         return;
       }
       const respondedAt = new Date().toISOString();
+      if (status === 'approved') {
+        const trimmed = (signatureFullName ?? '').trim();
+        if (trimmed.length < 3) {
+          throw new Error('Type your full name as your signature to authorize further work.');
+        }
+        const accountName = account?.profile.fullName ?? '';
+        if (!accountName || normalizePersonName(trimmed) !== normalizePersonName(accountName)) {
+          throw new Error('Signature must match your full name on the account.');
+        }
+        await updateAccount((current) => ({
+          ...current,
+          repairOrders: current.repairOrders.map((order) => {
+            if (order.id !== repairOrderId) return order;
+            const consent = {
+              signatureFullName: trimmed,
+              signedAt: respondedAt,
+              termsVersion: ESTIMATE_CONSENT_VERSION,
+            };
+            return {
+              ...order,
+              estimate:
+                order.estimate && (!estimateId || order.estimate.id === estimateId)
+                  ? { ...order.estimate, status, respondedAt, consent }
+                  : order.estimate,
+              foundProblems: (order.foundProblems ?? []).map((item) =>
+                estimateId && item.estimate.id === estimateId
+                  ? { ...item, estimate: { ...item.estimate, status, respondedAt, consent } }
+                  : item,
+              ),
+            };
+          }),
+          messages: [
+            ...current.messages,
+            {
+              id: createId('msg'),
+              sender: 'customer' as const,
+              body: `Estimate approved and work authorized (signed ${trimmed}). Please continue the repair.`,
+              createdAt: respondedAt,
+            },
+          ],
+          notifications: [
+            {
+              id: createId('ntf'),
+              title: 'Estimate approved',
+              body: 'You authorized further service with your signature.',
+              createdAt: respondedAt,
+              read: false,
+              href: `/(app)/repair/${repairOrderId}`,
+            },
+            ...current.notifications,
+          ],
+        }));
+        return;
+      }
       await updateAccount((current) => ({
         ...current,
         repairOrders: current.repairOrders.map((order) => {
@@ -535,11 +598,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
             ...order,
             estimate:
               order.estimate && (!estimateId || order.estimate.id === estimateId)
-                ? { ...order.estimate, status, respondedAt }
+                ? { ...order.estimate, status, respondedAt, consent: undefined }
                 : order.estimate,
             foundProblems: (order.foundProblems ?? []).map((item) =>
               estimateId && item.estimate.id === estimateId
-                ? { ...item, estimate: { ...item.estimate, status, respondedAt } }
+                ? { ...item, estimate: { ...item.estimate, status, respondedAt, consent: undefined } }
                 : item,
             ),
           };
@@ -549,21 +612,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
           {
             id: createId('msg'),
             sender: 'customer',
-            body:
-              status === 'approved'
-                ? 'Estimate approved. Please continue the repair.'
-                : 'I need to decline this estimate for now. Please contact me before continuing.',
+            body: 'I need to decline this estimate for now. Please contact me before continuing.',
             createdAt: new Date().toISOString(),
           },
         ],
         notifications: [
           {
             id: createId('ntf'),
-            title: status === 'approved' ? 'Estimate approved' : 'Estimate declined',
-            body:
-              status === 'approved'
-                ? 'The shop can continue work on your vehicle.'
-                : 'The shop has been notified that you declined the estimate.',
+            title: 'Estimate declined',
+            body: 'The shop has been notified that you declined the estimate.',
             createdAt: new Date().toISOString(),
             read: false,
             href: `/(app)/repair/${repairOrderId}`,
@@ -572,7 +629,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [apiCustomerId, liveWithShop, updateAccount],
+    [account?.profile.fullName, apiCustomerId, liveWithShop, updateAccount],
   );
 
   const savePaymentMethod = useCallback(

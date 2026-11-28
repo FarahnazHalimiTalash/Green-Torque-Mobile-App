@@ -525,7 +525,18 @@ export default function RepairOrderPage() {
                   ) : null}
                   {order.estimate.status === "approved" ? (
                     <div className="rounded-xl border border-gt-primary bg-[var(--gt-primary-muted)] p-4">
-                      <p className="font-bold text-gt-primary-deep">Approved</p>
+                      <p className="font-bold text-gt-primary-deep">Approved & work authorized</p>
+                      {order.estimate.consent ? (
+                        <div className="mt-3 text-sm text-gt-text">
+                          <p className="text-lg font-bold italic">{order.estimate.consent.signatureFullName}</p>
+                          <p className="mt-1 text-gt-muted">
+                            Signed {formatDateTime(order.estimate.consent.signedAt)} · Terms{" "}
+                            {order.estimate.consent.termsVersion}
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-sm text-gt-warning">No customer signature on file for this approval.</p>
+                      )}
                     </div>
                   ) : null}
                   {order.estimate.status === "declined" ? (
@@ -556,6 +567,16 @@ export default function RepairOrderPage() {
                   <div className="mt-3">
                     <StatusBadge status={problem.estimate.status} />
                   </div>
+                  {problem.estimate.status === "approved" && problem.estimate.consent ? (
+                    <div className="mt-3 rounded-xl border border-gt-primary bg-[var(--gt-primary-muted)] p-3 text-sm">
+                      <p className="font-bold text-gt-primary-deep">Work authorized</p>
+                      <p className="mt-1 text-lg font-bold italic">{problem.estimate.consent.signatureFullName}</p>
+                      <p className="mt-1 text-gt-muted">
+                        Signed {formatDateTime(problem.estimate.consent.signedAt)} · Terms{" "}
+                        {problem.estimate.consent.termsVersion}
+                      </p>
+                    </div>
+                  ) : null}
                   {problem.estimate.status === "declined" ? (
                     <p className="mt-2 text-sm text-gt-danger">Customer declined this extra repair. Do not continue it unless you send a new estimate.</p>
                   ) : null}

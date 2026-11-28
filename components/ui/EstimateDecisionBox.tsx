@@ -10,8 +10,8 @@ const furtherCopy: Record<'sent' | 'approved' | 'declined', { title: string; bod
     tone: 'pending',
   },
   approved: {
-    title: 'Estimate approved',
-    body: 'You accepted this further-service estimate. The shop can continue the additional repair.',
+    title: 'Estimate approved & authorized',
+    body: 'You signed work authorization for this further-service estimate. The shop may continue the additional repair.',
     tone: 'ok',
   },
   declined: {
@@ -28,8 +28,8 @@ const foundCopy: Record<'sent' | 'approved' | 'declined', { title: string; body:
     tone: 'pending',
   },
   approved: {
-    title: 'New-problem estimate approved',
-    body: 'You accepted the extra repair for this newly found problem. The shop can continue that work.',
+    title: 'New-problem estimate approved & authorized',
+    body: 'You signed work authorization for this extra repair. The shop may continue that work.',
     tone: 'ok',
   },
   declined: {

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { EstimateConsentForm } from '@/components/ui/EstimateConsentForm';
 import { EstimateDecisionBox } from '@/components/ui/EstimateDecisionBox';
 import { Input } from '@/components/ui/Input';
 import { Screen } from '@/components/ui/Screen';
@@ -132,9 +133,24 @@ export default function RepairDetailScreen() {
           ))}
           <EstimateDecisionBox status={estimate.status} />
           {!closed && estimate.status === 'sent' ? (
-            <View style={{ gap: 10, marginTop: 8 }}>
-              <Button label="Approve estimate" onPress={() => respondToEstimate(order.id, 'approved', estimate.id)} />
-              <Button label="Decline estimate" variant="danger" onPress={() => respondToEstimate(order.id, 'declined', estimate.id)} />
+            <EstimateConsentForm
+              accountFullName={profile?.fullName}
+              approveLabel="Sign and approve further service"
+              declineLabel="Decline estimate"
+              onApprove={(signatureFullName) =>
+                respondToEstimate(order.id, 'approved', estimate.id, signatureFullName)
+              }
+              onDecline={() => respondToEstimate(order.id, 'declined', estimate.id)}
+            />
+          ) : null}
+          {estimate.status === 'approved' && estimate.consent ? (
+            <View style={styles.consentRecord}>
+              <Text style={styles.label}>Signed work authorization</Text>
+              <Text style={styles.signature}>{estimate.consent.signatureFullName}</Text>
+              <Text style={styles.meta}>
+                Authorized {formatDateTime(estimate.consent.signedAt)} · Terms {estimate.consent.termsVersion} ·
+                Locked
+              </Text>
             </View>
           ) : null}
         </Card>
@@ -155,16 +171,24 @@ export default function RepairDetailScreen() {
           ))}
           <EstimateDecisionBox status={problem.estimate.status} variant="found_problem" />
           {!closed && problem.estimate.status === 'sent' ? (
-            <View style={{ gap: 10, marginTop: 8 }}>
-              <Button
-                label="Approve extra repair"
-                onPress={() => respondToEstimate(order.id, 'approved', problem.estimate.id)}
-              />
-              <Button
-                label="Decline extra repair"
-                variant="danger"
-                onPress={() => respondToEstimate(order.id, 'declined', problem.estimate.id)}
-              />
+            <EstimateConsentForm
+              accountFullName={profile?.fullName}
+              approveLabel="Sign and approve extra repair"
+              declineLabel="Decline extra repair"
+              onApprove={(signatureFullName) =>
+                respondToEstimate(order.id, 'approved', problem.estimate.id, signatureFullName)
+              }
+              onDecline={() => respondToEstimate(order.id, 'declined', problem.estimate.id)}
+            />
+          ) : null}
+          {problem.estimate.status === 'approved' && problem.estimate.consent ? (
+            <View style={styles.consentRecord}>
+              <Text style={styles.label}>Signed work authorization</Text>
+              <Text style={styles.signature}>{problem.estimate.consent.signatureFullName}</Text>
+              <Text style={styles.meta}>
+                Authorized {formatDateTime(problem.estimate.consent.signedAt)} · Terms{' '}
+                {problem.estimate.consent.termsVersion} · Locked
+              </Text>
             </View>
           ) : null}
         </Card>
@@ -327,5 +351,12 @@ const styles = StyleSheet.create({
     fontFamily: fonts.displayMedium,
     fontStyle: 'italic',
     marginTop: 8,
+  },
+  consentRecord: {
+    marginTop: 12,
+    gap: 4,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
 });

@@ -1,6 +1,7 @@
 import { dueChargesForOrder } from "./billing";
 import { tokenizeCard } from "./card";
 import { dropOffSlotTaken } from "./drop-off";
+import { ESTIMATE_CONSENT_VERSION, normalizePersonName } from "./estimate-consent";
 import { isClosedAppointment, isClosedRepair, recordAudit, type HistoryActor } from "./history";
 import { createId } from "./ids";
 import { customerSnapshot } from "./portal";
@@ -79,6 +80,7 @@ function rebuildEstimate(state: ShopState, orderId: string, force = false) {
     lines,
     sentAt: order.estimate?.sentAt,
     respondedAt: order.estimate?.respondedAt,
+    consent: order.estimate?.consent,
   };
 }
 
@@ -129,7 +131,16 @@ export type Action =
   | { type: "send_diagnosis_charge"; payload: { repairOrderId: string; amount: number; description?: string } }
   | { type: "send_estimate"; payload: { repairOrderId: string } }
   | { type: "report_found_problem"; payload: { repairOrderId: string; summary: string; lineName: string; amount: number } }
-  | { type: "respond_estimate"; payload: { repairOrderId: string; status: "approved" | "declined"; customerId: string; estimateId?: string } }
+  | {
+      type: "respond_estimate";
+      payload: {
+        repairOrderId: string;
+        status: "approved" | "declined";
+        customerId: string;
+        estimateId?: string;
+        signatureFullName?: string;
+      };
+    }
   | { type: "send_message"; payload: { customerId: string; sender: "customer" | "shop"; body: string; repairOrderId?: string } }
   | { type: "mark_notification"; payload: { id?: string; userId: string; all?: boolean } }
   | { type: "save_payment_method"; payload: { customerId: string; cardNumber: string; expMonth: string | number; expYear: string | number; cardholderName: string; cvc?: string } }
@@ -528,6 +539,7 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
       order.estimate.status = "sent";
       order.estimate.sentAt = new Date().toISOString();
       order.estimate.respondedAt = undefined;
+      order.estimate.consent = undefined;
       notify(
         next,
         order.customerId,
@@ -626,15 +638,33 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
       if (estimate.status !== "sent") {
         throw new Error("Estimate is not waiting for a decision.");
       }
+      const respondedAt = new Date().toISOString();
+      if (action.payload.status === "approved") {
+        const signatureFullName = (action.payload.signatureFullName ?? "").trim();
+        if (signatureFullName.length < 3) {
+          throw new Error("Type your full name as your signature to authorize further work.");
+        }
+        const customer = next.customers.find((item) => item.id === action.payload.customerId);
+        if (!customer || normalizePersonName(signatureFullName) !== normalizePersonName(customer.fullName)) {
+          throw new Error("Signature must match your full name on the account.");
+        }
+        estimate.consent = {
+          signatureFullName,
+          signedAt: respondedAt,
+          termsVersion: ESTIMATE_CONSENT_VERSION,
+        };
+      } else {
+        estimate.consent = undefined;
+      }
       estimate.status = action.payload.status;
-      estimate.respondedAt = new Date().toISOString();
+      estimate.respondedAt = respondedAt;
       const conversation = getConversation(next, action.payload.customerId, order.id);
       conversation.messages.push({
         id: createId("msg"),
         sender: "customer",
         body:
           action.payload.status === "approved"
-            ? "Estimate approved. Please continue the additional repair."
+            ? `Estimate approved and work authorized (signed ${action.payload.signatureFullName?.trim()}). Please continue the additional repair.`
             : "I declined this further-service estimate. Please do not continue that extra work.",
         createdAt: new Date().toISOString(),
       });

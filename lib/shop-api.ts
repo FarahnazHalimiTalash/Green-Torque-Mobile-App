@@ -165,10 +165,11 @@ export async function shopRespondEstimate(
   customerId: string,
   status: Extract<EstimateStatus, 'approved' | 'declined'>,
   estimateId?: string,
+  signatureFullName?: string,
 ) {
   return shopAction({
     type: 'respond_estimate',
-    payload: { repairOrderId, customerId, status, estimateId },
+    payload: { repairOrderId, customerId, status, estimateId, signatureFullName },
   });
 }
 

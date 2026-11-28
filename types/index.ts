@@ -87,6 +87,12 @@ export type EstimateLine = {
   amount: number;
 };
 
+export type EstimateConsent = {
+  signatureFullName: string;
+  signedAt: string;
+  termsVersion: string;
+};
+
 export type Estimate = {
   id: string;
   amount: number;
@@ -94,6 +100,8 @@ export type Estimate = {
   lines: EstimateLine[];
   sentAt?: string;
   respondedAt?: string;
+  /** Required when the customer approves further work after diagnosis. */
+  consent?: EstimateConsent;
 };
 
 export type DiagnosisCharge = {
