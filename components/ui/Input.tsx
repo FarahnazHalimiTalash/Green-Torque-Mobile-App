@@ -11,6 +11,8 @@ type Props = {
   secureTextEntry?: boolean;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   multiline?: boolean;
+  maxLength?: number;
+  autoComplete?: string;
 };
 
 export function Input({
@@ -22,6 +24,8 @@ export function Input({
   secureTextEntry,
   autoCapitalize = 'none',
   multiline,
+  maxLength,
+  autoComplete = 'off',
 }: Props) {
   return (
     <View style={styles.wrap}>
@@ -35,7 +39,9 @@ export function Input({
         secureTextEntry={secureTextEntry}
         autoCapitalize={autoCapitalize}
         autoCorrect={false}
+        autoComplete={autoComplete as 'off'}
         multiline={multiline}
+        maxLength={maxLength}
         style={[styles.input, multiline && styles.multiline]}
       />
     </View>

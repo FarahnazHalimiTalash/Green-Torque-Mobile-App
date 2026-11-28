@@ -4,6 +4,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Select } from '@/components/ui/Select';
 import { colors } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
+import { isValidVin, sanitizeMileageInput, sanitizeVin } from '@/lib/vehicle-identity';
 import { evTypeForModel, MAKE_OPTIONS, modelsForMake, yearsForModel } from '@/lib/vehicle-catalog';
 import type { EvType } from '@/types';
 import { router } from 'expo-router';
@@ -53,7 +54,6 @@ export default function AddVehicleScreen() {
   async function onSubmit() {
     setError('');
     const parsedYear = Number(year);
-    const parsedMileage = Number(mileage.replace(/,/g, ''));
     if (!make || !model || !year) {
       setError('Choose make, model, and year.');
       return;
@@ -62,22 +62,24 @@ export default function AddVehicleScreen() {
       setError('Choose a valid year.');
       return;
     }
-    if (Number.isNaN(parsedMileage) || mileage.trim() === '') {
+    const cleanVin = sanitizeVin(vin);
+    const cleanMileage = Number(sanitizeMileageInput(mileage));
+    if (Number.isNaN(cleanMileage) || mileage.trim() === '') {
       setError('Enter current mileage.');
       return;
     }
-    if (vin && vin.replace(/\s/g, '').length !== 17) {
-      setError('VIN should be 17 characters if provided.');
+    if (!isValidVin(cleanVin)) {
+      setError('VIN must be exactly 17 characters.');
       return;
     }
     setLoading(true);
     try {
       const vehicle = await addVehicle({
-        vin: vin.replace(/\s/g, ''),
+        vin: cleanVin,
         year: parsedYear,
         make,
         model,
-        mileage: parsedMileage,
+        mileage: cleanMileage,
         nickname,
         evType,
       });
@@ -92,7 +94,14 @@ export default function AddVehicleScreen() {
   return (
     <Screen>
       <View style={styles.form}>
-        <Input label="VIN" value={vin} onChangeText={setVin} autoCapitalize="characters" placeholder="17-character VIN" />
+        <Input
+          label="VIN"
+          value={vin}
+          onChangeText={(next) => setVin(sanitizeVin(next))}
+          autoCapitalize="characters"
+          placeholder="17-character VIN"
+          maxLength={17}
+        />
         <Select
           label="Make"
           value={make}
@@ -116,7 +125,14 @@ export default function AddVehicleScreen() {
           placeholder={model ? 'Select year' : 'Select model first'}
           disabled={!model}
         />
-        <Input label="Mileage" value={mileage} onChangeText={setMileage} keyboardType="number-pad" placeholder="28410" />
+        <Input
+          label="Mileage"
+          value={mileage}
+          onChangeText={(next) => setMileage(sanitizeMileageInput(next))}
+          keyboardType="number-pad"
+          placeholder="28410"
+          maxLength={7}
+        />
         <Input label="Nickname (optional)" value={nickname} onChangeText={setNickname} autoCapitalize="words" placeholder="Model 3" />
         <Text style={styles.label}>Powertrain</Text>
         <View style={styles.row}>

@@ -347,9 +347,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateVehicle = useCallback(
     async (vehicleId: string, input: { vin: string; mileage: number }) => {
-      const vin = input.vin.trim().toUpperCase();
-      if (vin && vin.length !== 17) {
-        throw new Error('VIN should be 17 characters if provided.');
+      const vin = input.vin.trim().toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '');
+      if (vin.length !== 17) {
+        throw new Error('VIN must be exactly 17 characters.');
       }
       if (!Number.isFinite(input.mileage) || input.mileage < 0) {
         throw new Error('Enter a valid mileage.');

@@ -188,9 +188,12 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
         (item) => item.id === action.payload.vehicleId && item.customerId === action.payload.customerId,
       );
       if (!vehicle) throw new Error("Vehicle not found.");
-      const vin = action.payload.vin.trim().toUpperCase();
-      if (vin && vin.length !== 17) {
-        throw new Error("VIN should be 17 characters if provided.");
+      const vin = action.payload.vin
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-HJ-NPR-Z0-9]/g, "");
+      if (vin.length !== 17) {
+        throw new Error("VIN must be exactly 17 characters.");
       }
       if (!Number.isFinite(action.payload.mileage) || action.payload.mileage < 0) {
         throw new Error("Enter a valid mileage.");

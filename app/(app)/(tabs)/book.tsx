@@ -22,9 +22,10 @@ import {
   modelsForMake,
   yearsForModel,
 } from '@/lib/vehicle-catalog';
+import { isValidVin, sanitizeMileageInput, sanitizeVin } from '@/lib/vehicle-identity';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { createElement, useEffect, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 type MediaKind = 'photo' | 'video';
@@ -70,7 +71,7 @@ export default function BookScreen() {
   const [serviceTypeId, setServiceTypeId] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [bookedAt, setBookedAt] = useState<string[]>([]);
-  const [vin, setVin] = useState(selectedVehicle?.vin ?? '');
+  const [vin, setVin] = useState(sanitizeVin(selectedVehicle?.vin ?? ''));
   const [mileage, setMileage] = useState(
     selectedVehicle?.mileage ? String(selectedVehicle.mileage) : '',
   );
@@ -78,6 +79,7 @@ export default function BookScreen() {
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const lastPrefillKey = useRef('');
 
   useEffect(() => {
     if (!make && selectedVehicle) {
@@ -85,23 +87,22 @@ export default function BookScreen() {
       setModel(selectedVehicle.model);
       setYear(String(selectedVehicle.year));
       setServiceGroup(serviceGroupForPowertrain(selectedVehicle.evType));
-      setVin(selectedVehicle.vin ?? '');
+      setVin(sanitizeVin(selectedVehicle.vin ?? ''));
       setMileage(selectedVehicle.mileage ? String(selectedVehicle.mileage) : '');
     }
   }, [make, selectedVehicle]);
 
+  // Prefill only when make/model/year selection changes — never wipe typing mid-entry.
   useEffect(() => {
     if (!make || !model || !year) return;
+    const key = `${make}|${model}|${year}`;
+    if (key === lastPrefillKey.current) return;
+    lastPrefillKey.current = key;
     const match = vehicles.find(
       (item) => item.make === make && item.model === model && item.year === Number(year),
     );
-    if (match) {
-      setVin(match.vin ?? '');
-      setMileage(match.mileage ? String(match.mileage) : '');
-    } else {
-      setVin('');
-      setMileage('');
-    }
+    setVin(sanitizeVin(match?.vin ?? ''));
+    setMileage(match?.mileage ? String(match.mileage) : '');
   }, [make, model, year, vehicles]);
 
   useEffect(() => {
@@ -187,18 +188,18 @@ export default function BookScreen() {
       setError('Choose a drop-off time.');
       return;
     }
-    const parsedMileage = Number(mileage.replace(/,/g, ''));
-    if (Number.isNaN(parsedMileage) || mileage.trim() === '') {
-      setError('Enter current mileage.');
+    const cleanVin = sanitizeVin(vin);
+    const parsedMileage = Number(sanitizeMileageInput(mileage));
+    if (!isValidVin(cleanVin)) {
+      setError('VIN must be exactly 17 characters.');
       return;
     }
-    if (vin.trim() && vin.replace(/\s/g, '').length !== 17) {
-      setError('VIN should be 17 characters if provided.');
+    if (Number.isNaN(parsedMileage) || !mileage.trim()) {
+      setError('Enter current mileage.');
       return;
     }
     setLoading(true);
     try {
-      const cleanVin = vin.replace(/\s/g, '');
       let vehicle = vehicles.find(
         (item) => item.make === make && item.model === model && item.year === parsedYear,
       );
@@ -304,16 +305,18 @@ export default function BookScreen() {
         <Input
           label="VIN"
           value={vin}
-          onChangeText={setVin}
+          onChangeText={(next) => setVin(sanitizeVin(next))}
           autoCapitalize="characters"
           placeholder="17-character VIN"
+          maxLength={17}
         />
         <Input
           label="Mileage"
           value={mileage}
-          onChangeText={setMileage}
+          onChangeText={(next) => setMileage(sanitizeMileageInput(next))}
           keyboardType="number-pad"
           placeholder="28410"
+          maxLength={7}
         />
         <CalendarPicker value={scheduledAt} onChange={setScheduledAt} bookedAt={bookedAt} />
 

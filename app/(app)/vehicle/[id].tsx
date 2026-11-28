@@ -7,6 +7,7 @@ import { VehiclePhoto } from '@/components/ui/VehiclePhoto';
 import { colors, fonts, type } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { formatVehicleIdentity, vehicleLabel } from '@/lib/format';
+import { isValidVin, sanitizeMileageInput, sanitizeVin } from '@/lib/vehicle-identity';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -22,7 +23,7 @@ export default function VehicleDetailScreen() {
 
   useEffect(() => {
     if (!vehicle) return;
-    setVin(vehicle.vin ?? '');
+    setVin(sanitizeVin(vehicle.vin ?? ''));
     setMileage(vehicle.mileage ? String(vehicle.mileage) : '');
   }, [vehicle?.id, vehicle?.vin, vehicle?.mileage]);
 
@@ -40,19 +41,20 @@ export default function VehicleDetailScreen() {
 
   async function onSaveIdentity() {
     setError('');
-    const parsedMileage = Number(mileage.replace(/,/g, ''));
-    if (Number.isNaN(parsedMileage) || mileage.trim() === '') {
-      setError('Enter current mileage.');
+    const cleanVin = sanitizeVin(vin);
+    const parsedMileage = Number(sanitizeMileageInput(mileage));
+    if (!isValidVin(cleanVin)) {
+      setError('VIN must be exactly 17 characters.');
       return;
     }
-    if (vin.trim() && vin.replace(/\s/g, '').length !== 17) {
-      setError('VIN should be 17 characters if provided.');
+    if (Number.isNaN(parsedMileage) || mileage.trim() === '') {
+      setError('Enter current mileage.');
       return;
     }
     setSaving(true);
     try {
       await updateVehicle(current.id, {
-        vin: vin.replace(/\s/g, ''),
+        vin: cleanVin,
         mileage: parsedMileage,
       });
     } catch (err) {
@@ -90,16 +92,18 @@ export default function VehicleDetailScreen() {
             <Input
               label="VIN"
               value={vin}
-              onChangeText={setVin}
+              onChangeText={(next) => setVin(sanitizeVin(next))}
               autoCapitalize="characters"
               placeholder="17-character VIN"
+              maxLength={17}
             />
             <Input
               label="Mileage"
               value={mileage}
-              onChangeText={setMileage}
+              onChangeText={(next) => setMileage(sanitizeMileageInput(next))}
               keyboardType="number-pad"
               placeholder="28410"
+              maxLength={7}
             />
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <Button label={saving ? 'Saving…' : 'Save VIN & mileage'} onPress={onSaveIdentity} loading={saving} />
