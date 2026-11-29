@@ -38,10 +38,19 @@ function LoginForm() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden p-6">
+      <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <img
+          src="/logo.png"
+          alt=""
+          width={320}
+          height={320}
+          className="h-[280px] w-[280px] object-contain opacity-[0.14]"
+        />
+      </div>
       <form
         onSubmit={onSubmit}
-        className="w-full max-w-md rounded-[28px] border border-gt-border bg-gt-card p-8 shadow-[0_16px_40px_rgba(7,20,15,0.08)]"
+        className="relative w-full max-w-md rounded-[28px] border border-gt-border bg-gt-card p-8 shadow-[0_16px_40px_rgba(7,20,15,0.08)]"
       >
         <div className="mb-5 inline-flex rounded-2xl bg-gt-header px-3 py-2">
           <img

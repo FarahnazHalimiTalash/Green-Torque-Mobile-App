@@ -80,8 +80,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="relative overflow-hidden">
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-20 -right-16 h-[220px] w-[220px] rounded-full bg-[var(--gt-primary-glow)]"
-        />
+          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+        >
+          <img
+            src="/logo.png"
+            alt=""
+            width={320}
+            height={320}
+            className="h-[280px] w-[280px] object-contain opacity-[0.14]"
+          />
+        </div>
         <div className="relative p-5 lg:p-8">{children}</div>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PageWatermark } from '@/components/ui/PageWatermark';
 import { colors, gradients, spacing } from '@/constants/theme';
 
 type Props = {
@@ -40,8 +41,7 @@ export function Screen({
         start={{ x: 0.05, y: 0 }}
         end={{ x: 0.95, y: 1 }}
         style={styles.gradient}>
-        <View style={styles.orbTop} pointerEvents="none" />
-        <View style={styles.orbBottom} pointerEvents="none" />
+        <PageWatermark />
         <View style={styles.shell}>{body}</View>
       </LinearGradient>
     </SafeAreaView>
@@ -55,24 +55,6 @@ const styles = StyleSheet.create({
   },
   gradient: {
     flex: 1,
-  },
-  orbTop: {
-    position: 'absolute',
-    top: -100,
-    right: -70,
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: colors.primaryGlow,
-  },
-  orbBottom: {
-    position: 'absolute',
-    bottom: 80,
-    left: -90,
-    width: 210,
-    height: 210,
-    borderRadius: 105,
-    backgroundColor: 'rgba(22, 163, 74, 0.08)',
   },
   shell: {
     flex: 1,
