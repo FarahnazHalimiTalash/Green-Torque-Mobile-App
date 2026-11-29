@@ -1,12 +1,12 @@
-import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 /** Shared brand watermark — same look as shop admin / sub-admin. */
 export const WATERMARK_OPACITY = 0.2;
 export const WATERMARK_SIZE = 320;
 
 /**
- * Viewport-fixed brand watermark (matches shop admin).
- * Stays centered on screen while page content scrolls over it.
+ * Screen-pinned brand watermark.
+ * Lives outside ScrollView so it stays centered while content scrolls.
  */
 export function PageWatermark() {
   return (
@@ -24,17 +24,9 @@ export function PageWatermark() {
 
 const styles = StyleSheet.create({
   wrap: {
-    // Web: true viewport fixed (same as admin CSS). Native: absolute to the screen frame.
-    ...(Platform.OS === 'web'
-      ? ({
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-        } as const)
-      : StyleSheet.absoluteFill),
+    ...StyleSheet.absoluteFill,
     zIndex: 0,
+    elevation: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
