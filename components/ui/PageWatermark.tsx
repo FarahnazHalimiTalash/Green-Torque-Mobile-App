@@ -1,5 +1,9 @@
 import { Image, StyleSheet, View } from 'react-native';
 
+/** Shared brand watermark — same look as shop admin / sub-admin. */
+export const WATERMARK_OPACITY = 0.2;
+export const WATERMARK_SIZE = 320;
+
 /**
  * Soft fixed brand watermark (Sac State–style).
  * Anchored to the screen so it stays visible while content scrolls.
@@ -26,8 +30,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logo: {
-    width: 300,
-    height: 300,
-    opacity: 0.1,
+    width: WATERMARK_SIZE,
+    height: WATERMARK_SIZE,
+    opacity: WATERMARK_OPACITY,
   },
 });

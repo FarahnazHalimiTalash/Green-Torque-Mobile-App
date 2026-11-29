@@ -1,4 +1,8 @@
-/** Soft fixed brand mark — stays centered in the viewport while content scrolls. */
+/** Shared with customer app: clearer mark, fixed while scrolling. */
+const WATERMARK_OPACITY = 0.2;
+const WATERMARK_SIZE = 320;
+
+/** Soft fixed brand mark — same style on admin, sub-admin, and login. */
 export function PageWatermark({ offsetForSidebar = false }: { offsetForSidebar?: boolean }) {
   return (
     <div
@@ -10,9 +14,14 @@ export function PageWatermark({ offsetForSidebar = false }: { offsetForSidebar?:
       <img
         src="/logo-clear.png"
         alt=""
-        width={420}
-        height={420}
-        className="h-[min(58vw,380px)] w-[min(58vw,380px)] select-none object-contain opacity-[0.1]"
+        width={WATERMARK_SIZE}
+        height={WATERMARK_SIZE}
+        className="select-none object-contain"
+        style={{
+          width: WATERMARK_SIZE,
+          height: WATERMARK_SIZE,
+          opacity: WATERMARK_OPACITY,
+        }}
         draggable={false}
       />
     </div>
