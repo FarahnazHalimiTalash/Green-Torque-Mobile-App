@@ -1,5 +1,5 @@
 /** Shared with customer app: clearer mark, fixed while scrolling. */
-const WATERMARK_OPACITY = 0.07;
+const WATERMARK_OPACITY = 0.04;
 const WATERMARK_SIZE = 320;
 
 /** Soft fixed brand mark — same style on admin, sub-admin, and login. */

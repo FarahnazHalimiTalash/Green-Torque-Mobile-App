@@ -1,7 +1,7 @@
 import { Image, StyleSheet, View } from 'react-native';
 
 /** Shared brand watermark — same look as shop admin / sub-admin. */
-export const WATERMARK_OPACITY = 0.07;
+export const WATERMARK_OPACITY = 0.04;
 export const WATERMARK_SIZE = 320;
 
 /**
