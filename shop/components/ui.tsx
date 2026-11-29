@@ -54,7 +54,7 @@ export function PageHeader({
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <section
-      className={`rounded-[26px] border border-gt-border bg-gt-card p-5 shadow-[0_8px_24px_rgba(7,20,15,0.06)] ${className}`}
+      className={`rounded-[26px] border border-gt-border bg-gt-card/92 p-5 shadow-[0_8px_24px_rgba(7,20,15,0.06)] backdrop-blur-[1.5px] ${className}`}
     >
       {children}
     </section>

@@ -1,8 +1,8 @@
 import { Image, StyleSheet, View } from 'react-native';
 
 /**
- * Soft centered brand watermark (Sac State–style page mark).
- * Light enough to stay behind content, opaque enough to read as branding.
+ * Soft fixed brand watermark (Sac State–style).
+ * Anchored to the screen so it stays visible while content scrolls.
  */
 export function PageWatermark() {
   return (
@@ -21,12 +21,13 @@ export function PageWatermark() {
 const styles = StyleSheet.create({
   wrap: {
     ...StyleSheet.absoluteFill,
+    zIndex: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
   logo: {
-    width: 280,
-    height: 280,
-    opacity: 0.14,
+    width: 300,
+    height: 300,
+    opacity: 0.1,
   },
 });

@@ -58,6 +58,7 @@ const styles = StyleSheet.create({
   },
   shell: {
     flex: 1,
+    zIndex: 1,
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',

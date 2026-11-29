@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { PageWatermark } from "@/components/page-watermark";
 import { useShop } from "@/lib/shop-context";
 import { shopNavLinks, subAdminHome } from "@/lib/staff";
 
@@ -77,20 +78,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </aside>
-      <div className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 flex items-center justify-center"
-        >
-          <img
-            src="/logo.png"
-            alt=""
-            width={320}
-            height={320}
-            className="h-[280px] w-[280px] object-contain opacity-[0.14]"
-          />
-        </div>
-        <div className="relative p-5 lg:p-8">{children}</div>
+      <div className="relative min-h-screen">
+        <PageWatermark offsetForSidebar />
+        <div className="relative z-10 p-5 lg:p-8">{children}</div>
       </div>
     </div>
   );
