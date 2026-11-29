@@ -16,8 +16,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
-    marginTop: 22,
+    marginBottom: 8,
+    marginTop: 18,
   },
   title: {
     color: colors.textDim,

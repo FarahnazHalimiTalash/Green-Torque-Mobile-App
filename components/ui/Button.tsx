@@ -16,6 +16,7 @@ type Props = {
   variant?: Variant;
   disabled?: boolean;
   loading?: boolean;
+  compact?: boolean;
   style?: ViewStyle;
 };
 
@@ -27,6 +28,7 @@ export function Button({
   variant = 'primary',
   disabled,
   loading,
+  compact = false,
   style,
 }: Props) {
   const scale = useSharedValue(1);
@@ -43,6 +45,7 @@ export function Button({
     <Text
       style={[
         styles.label,
+        compact && styles.labelCompact,
         variant === 'primary' && styles.primaryLabel,
         variant === 'secondary' && styles.secondaryLabel,
         variant === 'ghost' && styles.ghostLabel,
@@ -65,6 +68,7 @@ export function Button({
       }}
       style={[
         styles.base,
+        compact && styles.baseCompact,
         variant === 'secondary' && styles.secondary,
         variant === 'ghost' && styles.ghost,
         variant === 'danger' && styles.danger,
@@ -78,7 +82,7 @@ export function Button({
           colors={[...gradients.primaryButton]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.gradient}>
+          style={[styles.gradient, compact && styles.gradientCompact]}>
           {content}
         </LinearGradient>
       ) : (
@@ -96,12 +100,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  baseCompact: {
+    minHeight: 40,
+    borderRadius: 12,
+  },
   gradient: {
     minHeight: 52,
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
+  },
+  gradientCompact: {
+    minHeight: 40,
+    paddingHorizontal: 14,
   },
   primaryShadow: {
     ...shadow.float,
@@ -129,6 +141,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: fonts.bodyBold,
     letterSpacing: 0.15,
+  },
+  labelCompact: {
+    fontSize: 13,
   },
   primaryLabel: {
     color: colors.white,

@@ -2,20 +2,31 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EstimateDecisionBox } from '@/components/ui/EstimateDecisionBox';
 import { FadeIn } from '@/components/ui/FadeIn';
+import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { StatusTimeline } from '@/components/ui/StatusTimeline';
+import { VehiclePhoto } from '@/components/ui/VehiclePhoto';
 import { colors, fonts, radius, spacing, type } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { dueChargesForOrder, dueTotal } from '@/lib/billing';
 import { paymentMethodLabel } from '@/lib/card';
-import { formatMoney, formatVehicleIdentity, vehicleLabel } from '@/lib/format';
-import { Icon } from '@/components/ui/Icon';
-import { VehiclePhoto } from '@/components/ui/VehiclePhoto';
-import { LinearGradient } from 'expo-linear-gradient';
+import { formatMoney, formatVehicleIdentity, repairStatusCopy, repairTimeline, vehicleLabel } from '@/lib/format';
+import type { RepairStatus } from '@/types';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+function CompactProgress({ status }: { status: RepairStatus }) {
+  const currentIndex = repairTimeline.indexOf(status as (typeof repairTimeline)[number]);
+  return (
+    <View style={styles.progress}>
+      {repairTimeline.map((step, index) => {
+        const done = index <= currentIndex;
+        return <View key={step} style={[styles.progressSeg, done && styles.progressSegOn]} />;
+      })}
+    </View>
+  );
+}
 
 export default function HomeScreen() {
   const { profile, selectedVehicle, activeRepair, signOut, liveWithShop, paymentMethods, payments } =
@@ -23,13 +34,18 @@ export default function HomeScreen() {
   const due = activeRepair ? dueChargesForOrder(activeRepair, payments) : [];
   const card = paymentMethods[0];
   const firstName = profile?.fullName.split(' ')[0] ?? 'there';
+  const pendingEstimates = (activeRepair?.foundProblems ?? []).filter(
+    (item) => item.estimate.status === 'sent',
+  );
+  const hasMainEstimate = activeRepair?.estimate?.status === 'sent';
 
   return (
     <Screen includeTopInset={false}>
       <FadeIn>
         <View style={styles.greetingRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.hello}>Hello, {firstName}</Text>
+            <Text style={styles.eyebrow}>Green Torque</Text>
+            <Text style={styles.hello}>Hi, {firstName}</Text>
           </View>
           {liveWithShop ? (
             <View style={styles.livePill}>
@@ -40,88 +56,131 @@ export default function HomeScreen() {
         </View>
       </FadeIn>
 
-      <FadeIn delay={70}>
+      <FadeIn delay={60}>
         {selectedVehicle ? (
           <Card
-            tone="emphasis"
+            compact
             onPress={() => router.push(`/(app)/vehicle/${selectedVehicle.id}`)}
-            media={<VehiclePhoto vehicle={selectedVehicle} height={200} />}>
+            style={styles.listCard}>
             <View style={styles.vehicleRow}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={styles.vehicleName}>{vehicleLabel(selectedVehicle)}</Text>
-                <Text style={styles.muted}>{formatVehicleIdentity(selectedVehicle)}</Text>
+              <View style={styles.thumb}>
+                <VehiclePhoto vehicle={selectedVehicle} height={64} style={styles.thumbPhoto} />
               </View>
-              <Icon name="chevronRight" size={20} color={colors.textDim} />
+              <View style={styles.vehicleCopy}>
+                <Text style={styles.rowTitle} numberOfLines={1}>
+                  {vehicleLabel(selectedVehicle)}
+                </Text>
+                <Text style={styles.muted} numberOfLines={1}>
+                  {formatVehicleIdentity(selectedVehicle)}
+                </Text>
+              </View>
+              <Icon name="chevronRight" size={18} color={colors.textDim} />
             </View>
           </Card>
         ) : (
-          <Card
-            tone="emphasis"
-            media={
-              <LinearGradient colors={['#DCFCE7', '#F0FDF4']} style={styles.vehicleHeroFallback}>
-                <Icon name="car" size={56} color={colors.primary} />
-              </LinearGradient>
-            }>
-            <Text style={styles.vehicleName}>Add a vehicle</Text>
-            <Button label="Add vehicle" onPress={() => router.push('/(app)/vehicle/add')} />
+          <Card compact tone="quiet" style={styles.listCard}>
+            <View style={styles.vehicleRow}>
+              <View style={[styles.thumb, styles.thumbEmpty]}>
+                <Icon name="car" size={26} color={colors.primary} />
+              </View>
+              <View style={styles.vehicleCopy}>
+                <Text style={styles.rowTitle}>Add your vehicle</Text>
+                <Text style={styles.muted}>Needed to book service</Text>
+              </View>
+              <Button
+                label="Add"
+                compact
+                style={styles.inlineBtn}
+                onPress={() => router.push('/(app)/vehicle/add')}
+              />
+            </View>
           </Card>
         )}
       </FadeIn>
 
-      <FadeIn delay={130}>
+      <FadeIn delay={110}>
         <SectionHeader title="Current service" />
         {activeRepair ? (
-          <Card>
-            <StatusBadge status={activeRepair.status} />
-            <Text style={styles.repairTitle}>{activeRepair.serviceSummary}</Text>
-            <Text style={styles.muted}>
-              RO #{activeRepair.number}
-              {activeRepair.bayName ? ` · ${activeRepair.bayName}` : ''}
+          <Card compact style={styles.listCard}>
+            <View style={styles.serviceTop}>
+              <StatusBadge status={activeRepair.status} />
+              <Text style={styles.meta}>
+                RO #{activeRepair.number}
+                {activeRepair.bayName ? ` · ${activeRepair.bayName}` : ''}
+              </Text>
+            </View>
+            <Text style={styles.serviceTitle} numberOfLines={2}>
+              {activeRepair.serviceSummary}
             </Text>
-            <StatusTimeline status={activeRepair.status} />
-            {(activeRepair.foundProblems ?? [])
-              .filter((item) => item.estimate.status === 'sent')
-              .map((item) => (
-                <EstimateDecisionBox key={item.id} status={item.estimate.status} variant="found_problem" />
-              ))}
-            {activeRepair.estimate?.status === 'sent' ? (
-              <EstimateDecisionBox status={activeRepair.estimate.status} />
-            ) : null}
-            <Button
-              label="Repair details"
-              onPress={() => router.push(`/(app)/repair/${activeRepair.id}`)}
-            />
-            <Button label="Message shop" variant="ghost" onPress={() => router.push('/(app)/messages')} />
+            <CompactProgress status={activeRepair.status} />
+            <Text style={styles.progressLabel}>
+              {repairStatusCopy[activeRepair.status] ?? activeRepair.status}
+            </Text>
+
+            {pendingEstimates.map((item) => (
+              <EstimateDecisionBox key={item.id} status={item.estimate.status} variant="found_problem" />
+            ))}
+            {hasMainEstimate ? <EstimateDecisionBox status={activeRepair.estimate!.status} /> : null}
+
+            <View style={styles.actionRow}>
+              <Button
+                label="Details"
+                compact
+                style={styles.actionBtn}
+                onPress={() => router.push(`/(app)/repair/${activeRepair.id}`)}
+              />
+              <Button
+                label="Message"
+                variant="ghost"
+                compact
+                style={styles.actionBtn}
+                onPress={() => router.push('/(app)/messages')}
+              />
+            </View>
           </Card>
         ) : (
-          <Card tone="quiet">
-            <Text style={styles.vehicleName}>No active service</Text>
-            <Button label="Book appointment" onPress={() => router.push('/(app)/(tabs)/book')} />
+          <Card compact tone="quiet" style={styles.listCard}>
+            <View style={styles.emptyService}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.rowTitle}>No active service</Text>
+                <Text style={styles.muted}>Book when you need hybrid/EV care</Text>
+              </View>
+              <Button
+                label="Book"
+                compact
+                style={styles.inlineBtn}
+                onPress={() => router.push('/(app)/(tabs)/book')}
+              />
+            </View>
           </Card>
         )}
       </FadeIn>
 
-      <FadeIn delay={190}>
+      <FadeIn delay={160}>
         <SectionHeader title="Payment" />
-        <Card onPress={() => router.push('/(app)/payments')}>
-          <View style={styles.row}>
-            <Icon name="card" size={22} color={colors.primaryDeep} tiled />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.vehicleName}>
+        <Card compact onPress={() => router.push('/(app)/payments')} style={styles.listCard}>
+          <View style={styles.vehicleRow}>
+            <View style={styles.payIcon}>
+              <Icon name="card" size={18} color={colors.primaryDeep} tiled />
+            </View>
+            <View style={styles.vehicleCopy}>
+              <Text style={styles.rowTitle} numberOfLines={1}>
                 {card ? paymentMethodLabel(card) : 'Add a payment method'}
               </Text>
               {due.length && activeRepair ? (
-                <Text style={styles.muted}>
+                <Text style={styles.muted} numberOfLines={1}>
                   {formatMoney(dueTotal(due))} due on RO #{activeRepair.number}
                 </Text>
-              ) : null}
+              ) : (
+                <Text style={styles.muted}>Manage card on file</Text>
+              )}
             </View>
             <Icon name="chevronRight" size={18} color={colors.textDim} />
           </View>
         </Card>
       </FadeIn>
 
-      <Pressable onPress={signOut} style={styles.signOut}>
+      <Pressable onPress={signOut} style={styles.signOut} hitSlop={8}>
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
     </Screen>
@@ -131,77 +190,160 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   greetingRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 12,
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  eyebrow: {
+    color: colors.primaryDeep,
+    fontSize: type.overline,
+    fontFamily: fonts.bodyBold,
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    marginBottom: 4,
   },
   hello: {
     color: colors.text,
-    fontSize: type.hero,
+    fontSize: 28,
     fontFamily: fonts.display,
-    letterSpacing: -0.9,
+    letterSpacing: -0.7,
   },
   livePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     backgroundColor: colors.primaryMuted,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     paddingHorizontal: 10,
-    paddingVertical: 7,
+    paddingVertical: 6,
+    marginTop: 4,
   },
   liveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
     backgroundColor: colors.primary,
   },
   liveText: {
     color: colors.primaryDeep,
     fontFamily: fonts.bodyBold,
-    fontSize: 12,
+    fontSize: 11,
   },
-  vehicleHeroFallback: {
-    width: '100%',
-    height: 160,
-    alignItems: 'center',
-    justifyContent: 'center',
+  listCard: {
+    borderRadius: radius.md,
   },
   vehicleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
-  vehicleName: {
+  thumb: {
+    width: 64,
+    height: 64,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: colors.bgElevated,
+  },
+  thumbPhoto: {
+    width: 64,
+    height: 64,
+    borderRadius: 14,
+  },
+  thumbEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  vehicleCopy: {
+    flex: 1,
+    gap: 2,
+    minWidth: 0,
+  },
+  rowTitle: {
     color: colors.text,
-    fontSize: 20,
+    fontSize: 16,
     fontFamily: fonts.displayMedium,
-    letterSpacing: -0.35,
+    letterSpacing: -0.25,
   },
   muted: {
     color: colors.textMuted,
-    lineHeight: 21,
-    fontSize: 14,
+    fontSize: 13,
+    lineHeight: 18,
     fontFamily: fonts.body,
   },
-  repairTitle: {
-    color: colors.text,
-    fontSize: 22,
-    fontFamily: fonts.display,
-    letterSpacing: -0.45,
+  meta: {
+    color: colors.textDim,
+    fontSize: 12,
+    fontFamily: fonts.bodyMedium,
   },
-  row: {
+  serviceTop: {
     flexDirection: 'row',
-    gap: 12,
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  serviceTitle: {
+    color: colors.text,
+    fontSize: 17,
+    fontFamily: fonts.displayMedium,
+    letterSpacing: -0.3,
+    lineHeight: 22,
+  },
+  progress: {
+    flexDirection: 'row',
+    gap: 4,
+    marginTop: 2,
+  },
+  progressSeg: {
+    flex: 1,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.border,
+  },
+  progressSegOn: {
+    backgroundColor: colors.primary,
+  },
+  progressLabel: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontFamily: fonts.bodyMedium,
+    marginTop: -2,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 4,
+  },
+  actionBtn: {
+    flex: 1,
+    minHeight: 44,
+  },
+  inlineBtn: {
+    minHeight: 40,
+    paddingHorizontal: 14,
+    alignSelf: 'center',
+  },
+  emptyService: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  payIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   signOut: {
     alignItems: 'center',
-    marginTop: 28,
+    marginTop: 24,
+    marginBottom: 8,
   },
   signOutText: {
     color: colors.textDim,
+    fontSize: 13,
     fontFamily: fonts.bodyMedium,
   },
 });

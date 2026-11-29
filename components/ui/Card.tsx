@@ -14,11 +14,13 @@ type Props = {
   style?: ViewStyle;
   onPress?: () => void;
   tone?: 'default' | 'emphasis' | 'quiet';
+  /** Tighter padding for dense list-style surfaces. */
+  compact?: boolean;
 };
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function Card({ children, media, style, onPress, tone = 'default' }: Props) {
+export function Card({ children, media, style, onPress, tone = 'default', compact = false }: Props) {
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -30,7 +32,7 @@ export function Card({ children, media, style, onPress, tone = 'default' }: Prop
   const body = (
     <>
       {media ? <View style={styles.media}>{media}</View> : null}
-      <View style={styles.body}>{children}</View>
+      <View style={[styles.body, compact && styles.bodyCompact]}>{children}</View>
     </>
   );
 
@@ -69,6 +71,11 @@ const styles = StyleSheet.create({
   body: {
     padding: spacing.lg,
     gap: 12,
+  },
+  bodyCompact: {
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    gap: 8,
   },
   emphasis: {
     borderColor: 'rgba(22, 163, 74, 0.28)',
