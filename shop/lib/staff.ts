@@ -11,7 +11,10 @@ export function canUploadWorkMedia(role: UserRole) {
 
 export function shopNavLinks(role: UserRole) {
   if (role === "sub_admin") {
-    return [{ href: "/repair-orders", label: "Repair orders" }];
+    return [
+      { href: "/repair-orders", label: "Repair orders" },
+      { href: "/account", label: "Account" },
+    ];
   }
   return [
     { href: "/", label: "Today" },
@@ -20,6 +23,7 @@ export function shopNavLinks(role: UserRole) {
     { href: "/customers", label: "Customers" },
     { href: "/vehicles", label: "Vehicles" },
     { href: "/bays", label: "Bays" },
+    { href: "/account", label: "Account" },
   ];
 }
 
@@ -27,10 +31,11 @@ export function subAdminHome() {
   return "/repair-orders";
 }
 
-export function assertStaffAction(staff: { role: UserRole } | null, action: Action) {
+export function assertStaffAction(staff: { id: string; role: UserRole } | null, action: Action) {
   if (!staff) {
     if (action.type === "send_message" && action.payload.sender === "customer") return;
     if (action.type === "update_appointment" && action.payload.status === "cancelled") return;
+    if (action.type === "update_profile" && action.payload.kind === "customer") return;
     if (
       action.type === "signup_customer" ||
       action.type === "add_vehicle" ||
@@ -47,6 +52,12 @@ export function assertStaffAction(staff: { role: UserRole } | null, action: Acti
     throw new Error("Not allowed.");
   }
 
+  if (action.type === "update_profile") {
+    if (action.payload.kind === "staff" && action.payload.id === staff.id) return;
+    if (staff.role === "admin" && action.payload.kind === "staff") return;
+    throw new Error("You can only update your own account.");
+  }
+
   if (staff.role === "admin") return;
 
   if (action.type === "correct_history") {
@@ -59,7 +70,7 @@ export function assertStaffAction(staff: { role: UserRole } | null, action: Acti
       (action.payload.kind === "photo" || action.payload.kind === "video_clip") &&
       action.payload.visibleToCustomer;
     if (media) return;
-    throw new Error("Sub-admins can only upload work photos and videos for the customer.");
+    throw new Error("Sub-admins can only upload work media or manage their own account.");
   }
 
   if (

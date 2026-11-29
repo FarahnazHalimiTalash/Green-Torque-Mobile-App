@@ -23,11 +23,13 @@ export async function POST(request: Request) {
     const customerId =
       action.type === "signup_customer"
         ? state.customers.find((item) => item.email === action.payload.email.trim().toLowerCase())?.id
-        : "customerId" in action.payload
-          ? action.payload.customerId
-          : "userId" in action.payload
-            ? action.payload.userId
-            : undefined;
+        : action.type === "update_profile" && action.payload.kind === "customer"
+          ? action.payload.id
+          : "customerId" in action.payload
+            ? action.payload.customerId
+            : "userId" in action.payload
+              ? action.payload.userId
+              : undefined;
     return json({
       ok: true,
       state,

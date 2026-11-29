@@ -222,3 +222,38 @@ export async function shopSubmitPickupAcknowledgment(
     payload: { customerId, repairOrderId, note, signatureFullName },
   });
 }
+
+export async function shopUpdateProfile(
+  customerId: string,
+  input: { fullName?: string; phone?: string; avatarUrl?: string },
+) {
+  return shopAction({
+    type: 'update_profile',
+    payload: { kind: 'customer', id: customerId, ...input },
+  });
+}
+
+export async function shopUploadAvatar(customerId: string, uri: string) {
+  const form = new FormData();
+  const name = uri.split('/').pop()?.split('?')[0] || 'avatar.jpg';
+  const ext = name.includes('.') ? name.split('.').pop()?.toLowerCase() : 'jpg';
+  const type =
+    ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
+  form.append('purpose', 'avatar');
+  form.append('file', {
+    uri,
+    name: name.includes('.') ? name : `avatar.${ext || 'jpg'}`,
+    type,
+  } as unknown as Blob);
+
+  const response = await fetch(`${SHOP_API_URL}/api/upload`, {
+    method: 'POST',
+    headers: { 'x-customer-id': customerId },
+    body: form,
+  });
+  const data = (await response.json()) as { uri?: string; error?: string };
+  if (!response.ok || !data.uri) {
+    throw new Error(data.error ?? 'Could not upload profile photo.');
+  }
+  return data.uri;
+}

@@ -36,6 +36,7 @@ export default function AppLayout() {
       <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications' }} />
       <Stack.Screen name="messages" options={{ headerShown: true, title: 'Message shop' }} />
       <Stack.Screen name="payments" options={{ headerShown: true, title: 'Payment' }} />
+      <Stack.Screen name="account" options={{ headerShown: true, title: 'Account' }} />
     </Stack>
   );
 }

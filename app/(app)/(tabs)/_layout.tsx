@@ -2,8 +2,9 @@ import { Icon } from '@/components/ui/Icon';
 import { Logo } from '@/components/ui/Logo';
 import { colors, fonts, radius, shadow } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
+import { shopMediaUrl } from '@/lib/shop-api';
 import { router, Tabs } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 function TabGlyph({
@@ -20,18 +21,28 @@ function TabGlyph({
   );
 }
 
-function HeaderBell() {
-  const { unreadCount } = useApp();
+function HeaderActions() {
+  const { unreadCount, profile } = useApp();
+  const avatar = profile?.avatarUrl;
 
   return (
-    <Pressable style={styles.bell} onPress={() => router.push('/(app)/notifications')}>
-      <Icon name="notifications" size={20} color={colors.textOnDark} />
-      {unreadCount > 0 ? (
-        <View style={styles.dot}>
-          <Text style={styles.dotText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
-        </View>
-      ) : null}
-    </Pressable>
+    <View style={styles.headerActions}>
+      <Pressable style={styles.bell} onPress={() => router.push('/(app)/notifications')}>
+        <Icon name="notifications" size={20} color={colors.textOnDark} />
+        {unreadCount > 0 ? (
+          <View style={styles.dot}>
+            <Text style={styles.dotText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+      <Pressable style={styles.accountBtn} onPress={() => router.push('/(app)/account')}>
+        {avatar ? (
+          <Image source={{ uri: shopMediaUrl(avatar) || avatar }} style={styles.accountAvatar} />
+        ) : (
+          <Icon name="person" size={20} color={colors.textOnDark} />
+        )}
+      </Pressable>
+    </View>
   );
 }
 
@@ -48,7 +59,7 @@ export default function TabLayout() {
         headerShadowVisible: false,
         headerTitleAlign: 'left',
         headerTitle: () => <Logo height={44} width={168} clear />,
-        headerRight: () => <HeaderBell />,
+        headerRight: () => <HeaderActions />,
         tabBarActiveTintColor: colors.primaryDeep,
         tabBarInactiveTintColor: colors.textDim,
         tabBarStyle: {
@@ -118,14 +129,32 @@ const styles = StyleSheet.create({
   tabIconWrapOn: {
     backgroundColor: colors.primaryMuted,
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginRight: 12,
+  },
   bell: {
     width: 40,
     height: 40,
-    marginRight: 14,
     borderRadius: 20,
     backgroundColor: 'rgba(255,255,255,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  accountBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
   },
   dot: {
     position: 'absolute',

@@ -28,6 +28,8 @@ import {
   shopSendMessage,
   shopSignup,
   shopSubmitPickupAcknowledgment,
+  shopUpdateProfile,
+  shopUploadAvatar,
 } from '@/lib/shop-api';
 import { dueChargesForOrder } from '@/lib/billing';
 import { tokenizeCard } from '@/lib/card';
@@ -115,6 +117,7 @@ type AppContextValue = {
     note: string,
     signatureFullName: string,
   ) => Promise<void>;
+  updateProfile: (input: { fullName: string; phone: string; avatarUrl?: string }) => Promise<void>;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -787,6 +790,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }));
   }, [apiCustomerId, liveWithShop, updateAccount]);
 
+  const updateProfile = useCallback(
+    async (input: { fullName: string; phone: string; avatarUrl?: string }) => {
+      const fullName = input.fullName.trim();
+      const phone = input.phone.trim();
+      if (!fullName) throw new Error('Enter your full name.');
+      if (!phone) throw new Error('Enter your phone number.');
+
+      let avatarUrl = input.avatarUrl;
+      if (liveWithShop && apiCustomerId) {
+        if (avatarUrl && !/^(https?:|data:|\/uploads\/)/i.test(avatarUrl)) {
+          avatarUrl = await shopUploadAvatar(apiCustomerId, avatarUrl);
+        }
+        const next = await shopUpdateProfile(apiCustomerId, { fullName, phone, avatarUrl });
+        if (next) setApiAccount(next);
+        return;
+      }
+
+      await updateAccount((current) => ({
+        ...current,
+        profile: {
+          ...current.profile,
+          fullName,
+          phone,
+          ...(avatarUrl !== undefined ? { avatarUrl } : {}),
+        },
+      }));
+    },
+    [apiCustomerId, liveWithShop, updateAccount],
+  );
+
   const vehicles = account?.vehicles ?? [];
   const selectedVehicle =
     vehicles.find((vehicle) => vehicle.id === account?.selectedVehicleId) ?? vehicles[0] ?? null;
@@ -844,6 +877,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       removePaymentMethod,
       payDue,
       submitPickupAcknowledgment,
+      updateProfile,
     }),
     [
       account,
@@ -876,6 +910,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       submitPickupAcknowledgment,
       unreadCount,
       upcomingAppointments,
+      updateProfile,
       vehicles,
     ],
   );

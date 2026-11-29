@@ -9,6 +9,7 @@ import { canUploadWorkMedia } from "@/lib/staff";
 export const runtime = "nodejs";
 
 const MAX_BYTES = 80 * 1024 * 1024;
+const MAX_AVATAR_BYTES = 8 * 1024 * 1024;
 const imageExt = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic"]);
 const videoExt = new Set([".mp4", ".mov", ".webm", ".ogg"]);
 
@@ -32,17 +33,40 @@ export async function OPTIONS() {
 
 export async function POST(request: Request) {
   const staffId = request.headers.get("x-user-id");
+  const customerId = request.headers.get("x-customer-id");
   const state = await readDb();
   const staff = staffId ? state.staff.find((item) => item.id === staffId) : null;
-  if (!staff || !canUploadWorkMedia(staff.role)) {
-    return json({ error: "Only admin and sub-admin can upload work photos and videos." }, 403);
-  }
+  const customer = customerId ? state.customers.find((item) => item.id === customerId) : null;
 
   const form = await request.formData();
+  const purpose = String(form.get("purpose") ?? "media");
   const file = form.get("file");
   if (!(file instanceof File)) {
     return json({ error: "Choose a photo or video." }, 400);
   }
+
+  if (purpose === "avatar") {
+    if (!staff && !customer) {
+      return json({ error: "Sign in to upload a profile photo." }, 403);
+    }
+    if (!file.type.startsWith("image/")) {
+      return json({ error: "Profile photo must be an image." }, 400);
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      return json({ error: "Profile photo must be 8 MB or smaller." }, 400);
+    }
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const name = `${createId("avatar")}${extensionFor(file.type, file.name)}`;
+    const dir = path.join(process.cwd(), "public", "uploads", "avatars");
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, name), bytes);
+    return json({ uri: `/uploads/avatars/${name}`, kind: "photo" });
+  }
+
+  if (!staff || !canUploadWorkMedia(staff.role)) {
+    return json({ error: "Only admin and sub-admin can upload work photos and videos." }, 403);
+  }
+
   const isVideo = file.type.startsWith("video/");
   const isPhoto = file.type.startsWith("image/");
   if (!isVideo && !isPhoto) {

@@ -26,6 +26,8 @@ export type Profile = {
   email: string;
   phone: string;
   role: UserRole;
+  /** Profile photo URI (local file, data URL, or /uploads path). */
+  avatarUrl?: string;
 };
 
 export type Vehicle = {

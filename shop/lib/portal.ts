@@ -21,6 +21,7 @@ export function customerSnapshot(state: ShopState, customerId: string): Customer
       email: customer.email,
       phone: customer.phone,
       role: customer.role,
+      avatarUrl: customer.avatarUrl,
     },
     vehicles,
     selectedVehicleId: vehicles[0]?.id ?? null,

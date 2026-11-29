@@ -88,6 +88,14 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         throw new Error(data.error ?? "Could not save.");
       }
       setState(data.state);
+      if (staff && data.state?.staff) {
+        const refreshed = (data.state.staff as StaffAccount[]).find((item) => item.id === staff.id);
+        if (refreshed) {
+          const { password: _password, ...safe } = refreshed;
+          setStaff(safe);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
+        }
+      }
     },
     [staff],
   );

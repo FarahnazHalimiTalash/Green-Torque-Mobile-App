@@ -180,6 +180,21 @@ export default function HomeScreen() {
         </Card>
       </FadeIn>
 
+      <FadeIn delay={200}>
+        <Card compact onPress={() => router.push('/(app)/account')} style={styles.listCard}>
+          <View style={styles.vehicleRow}>
+            <View style={styles.payIcon}>
+              <Icon name="person" size={18} color={colors.primaryDeep} />
+            </View>
+            <View style={styles.vehicleCopy}>
+              <Text style={styles.rowTitle}>Account</Text>
+              <Text style={styles.muted}>Profile info and photo</Text>
+            </View>
+            <Icon name="chevronRight" size={18} color={colors.textDim} />
+          </View>
+        </Card>
+      </FadeIn>
+
       <Pressable onPress={signOut} style={styles.signOut} hitSlop={8}>
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>

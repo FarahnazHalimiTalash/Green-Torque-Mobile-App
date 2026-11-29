@@ -20,7 +20,8 @@ export type AppIconName =
   | 'alert'
   | 'edit'
   | 'shield'
-  | 'image';
+  | 'image'
+  | 'person';
 
 const OUTLINE: Record<AppIconName, keyof typeof Ionicons.glyphMap> = {
   home: 'home-outline',
@@ -41,6 +42,7 @@ const OUTLINE: Record<AppIconName, keyof typeof Ionicons.glyphMap> = {
   edit: 'create-outline',
   shield: 'shield-checkmark-outline',
   image: 'image-outline',
+  person: 'person-outline',
 };
 
 const FILLED: Record<AppIconName, keyof typeof Ionicons.glyphMap> = {
@@ -62,6 +64,7 @@ const FILLED: Record<AppIconName, keyof typeof Ionicons.glyphMap> = {
   edit: 'create',
   shield: 'shield-checkmark',
   image: 'image',
+  person: 'person',
 };
 
 type Props = {

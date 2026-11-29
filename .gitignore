@@ -46,3 +46,5 @@ shop/.next/
 shop/data/db.json
 shop/public/uploads/*
 !shop/public/uploads/.gitkeep
+!shop/public/uploads/avatars/
+!shop/public/uploads/avatars/.gitkeep

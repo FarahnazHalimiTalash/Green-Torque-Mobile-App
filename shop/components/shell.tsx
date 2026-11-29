@@ -21,7 +21,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!staff || staff.role !== "sub_admin") return;
-    const allowed = pathname === "/repair-orders" || pathname.startsWith("/repair-orders/");
+    const allowed =
+      pathname === "/repair-orders" ||
+      pathname.startsWith("/repair-orders/") ||
+      pathname === "/account";
     if (!allowed) router.replace(subAdminHome());
   }, [pathname, router, staff]);
 
@@ -67,8 +70,28 @@ export function Shell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
           <div className="mt-8 rounded-[20px] border border-gt-border bg-gt-card p-4 text-sm shadow-[0_8px_24px_rgba(7,20,15,0.06)]">
-            <p className="font-bold text-gt-text">{staff.fullName}</p>
-            <p className="text-gt-muted">{staff.title}</p>
+            <Link href="/account" className="flex items-center gap-3">
+              {staff.avatarUrl ? (
+                <img
+                  src={staff.avatarUrl}
+                  alt=""
+                  className="h-11 w-11 rounded-full object-cover"
+                />
+              ) : (
+                <div className="grid h-11 w-11 place-items-center rounded-full bg-[var(--gt-primary-muted)] text-sm font-bold text-gt-primary-deep">
+                  {staff.fullName
+                    .split(" ")
+                    .map((part) => part[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="truncate font-bold text-gt-text">{staff.fullName}</p>
+                <p className="text-gt-muted">{staff.title}</p>
+              </div>
+            </Link>
             <button
               onClick={signOut}
               className="mt-3 text-gt-dim hover:text-gt-primary-deep"

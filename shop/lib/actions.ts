@@ -145,7 +145,17 @@ export type Action =
   | { type: "mark_notification"; payload: { id?: string; userId: string; all?: boolean } }
   | { type: "save_payment_method"; payload: { customerId: string; cardNumber: string; expMonth: string | number; expYear: string | number; cardholderName: string; cvc?: string } }
   | { type: "remove_payment_method"; payload: { customerId: string; paymentMethodId: string } }
-  | { type: "pay_due"; payload: { customerId: string; repairOrderId: string; paymentMethodId: string } };
+  | { type: "pay_due"; payload: { customerId: string; repairOrderId: string; paymentMethodId: string } }
+  | {
+      type: "update_profile";
+      payload: {
+        kind: "customer" | "staff";
+        id: string;
+        fullName?: string;
+        phone?: string;
+        avatarUrl?: string;
+      };
+    };
 
 function assertOpenRepair(order: ShopState["repairOrders"][number], label: string) {
   if (isClosedRepair(order)) {
@@ -760,6 +770,24 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
         `You paid $${total.toLocaleString()} for repair order #${order.number} with ${method.brand} •••• ${method.last4}.`,
         `/(app)/repair/${order.id}`,
       );
+      break;
+    }
+    case "update_profile": {
+      const fullName = action.payload.fullName?.trim();
+      const phone = action.payload.phone?.trim();
+      if (action.payload.kind === "customer") {
+        const customer = next.customers.find((item) => item.id === action.payload.id);
+        if (!customer) throw new Error("Customer not found.");
+        if (fullName) customer.fullName = fullName;
+        if (phone !== undefined) customer.phone = phone;
+        if (action.payload.avatarUrl !== undefined) customer.avatarUrl = action.payload.avatarUrl;
+        break;
+      }
+      const staffMember = next.staff.find((item) => item.id === action.payload.id);
+      if (!staffMember) throw new Error("Staff account not found.");
+      if (fullName) staffMember.fullName = fullName;
+      if (phone !== undefined) staffMember.phone = phone;
+      if (action.payload.avatarUrl !== undefined) staffMember.avatarUrl = action.payload.avatarUrl;
       break;
     }
     default:
