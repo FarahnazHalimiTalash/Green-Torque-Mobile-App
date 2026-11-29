@@ -55,8 +55,7 @@ export function Card({ children, media, style, onPress, tone = 'default' }: Prop
 
 const styles = StyleSheet.create({
   card: {
-    // Slightly open so the fixed watermark stays readable while scrolling (admin match).
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    backgroundColor: colors.card,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
@@ -73,10 +72,10 @@ const styles = StyleSheet.create({
   },
   emphasis: {
     borderColor: 'rgba(22, 163, 74, 0.28)',
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: colors.white,
   },
   quiet: {
-    backgroundColor: 'rgba(243, 248, 245, 0.92)',
+    backgroundColor: colors.cardAlt,
     ...shadow.soft,
   },
 });

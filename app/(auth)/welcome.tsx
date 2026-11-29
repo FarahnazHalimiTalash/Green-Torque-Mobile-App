@@ -4,7 +4,6 @@ import { Logo } from '@/components/ui/Logo';
 import { Screen } from '@/components/ui/Screen';
 import { colors, fonts, radius, shadow, spacing } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -31,10 +30,6 @@ export default function WelcomeScreen() {
     <Screen style={styles.screen}>
       <FadeIn>
         <View style={styles.hero}>
-          <LinearGradient
-            colors={['rgba(22,163,74,0.18)', 'rgba(228,240,232,0.5)', 'transparent']}
-            style={styles.glow}
-          />
           <Logo height={96} width={340} />
         </View>
       </FadeIn>
@@ -69,13 +64,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 48,
     paddingBottom: 32,
-  },
-  glow: {
-    position: 'absolute',
-    top: -10,
-    width: 300,
-    height: 300,
-    borderRadius: 150,
   },
   actions: {
     gap: 12,
