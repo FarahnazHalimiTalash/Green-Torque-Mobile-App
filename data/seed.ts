@@ -32,6 +32,8 @@ export function createDemoAccount(): AccountState {
         evType: 'ev',
         photoUrl:
           'https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=1200&q=80',
+        lastPmAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 210).toISOString(),
+        lastPmMileage: 22100,
       },
     ],
     appointments: [

@@ -86,6 +86,9 @@ export function createShopState(): ShopState {
         evType: "ev",
         photoUrl:
           "https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=1200&q=80",
+        // Due for demo: more than 5,000 miles since last PM.
+        lastPmAt: daysAgo(210),
+        lastPmMileage: 22100,
       },
       {
         id: "veh_prius",
@@ -97,6 +100,8 @@ export function createShopState(): ShopState {
         mileage: 41220,
         nickname: "Prius",
         evType: "hybrid",
+        lastPmAt: daysAgo(40),
+        lastPmMileage: 39800,
       },
     ],
     appointments: [

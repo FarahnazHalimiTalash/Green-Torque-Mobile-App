@@ -34,6 +34,7 @@ import {
 import { dueChargesForOrder } from '@/lib/billing';
 import { tokenizeCard } from '@/lib/card';
 import { ESTIMATE_CONSENT_VERSION, normalizePersonName } from '@/lib/estimate-consent';
+import { applyLocalMaintenanceReminders } from '@/lib/maintenance-reminders';
 import type {
   AccountState,
   Appointment,
@@ -182,7 +183,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       const local = await loadStore();
-      setStore(local);
+      const withReminders: PersistedStore = {
+        ...local,
+        accounts: Object.fromEntries(
+          Object.entries(local.accounts).map(([email, account]) => [
+            email,
+            applyLocalMaintenanceReminders(account),
+          ]),
+        ),
+      };
+      setStore(withReminders);
+      await saveStore(withReminders);
       const healthy = await shopHealth();
       setLiveWithShop(healthy);
       if (healthy) {
@@ -211,6 +222,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, 4000);
     return () => clearInterval(timer);
   }, [apiCustomerId, liveWithShop]);
+
+  useEffect(() => {
+    if (liveWithShop || !store.currentEmail) return;
+    const timer = setInterval(() => {
+      void (async () => {
+        const latest = await loadStore();
+        const email = latest.currentEmail;
+        if (!email || !latest.accounts[email]) return;
+        const nextAccount = applyLocalMaintenanceReminders(latest.accounts[email]);
+        const nextStore = {
+          ...latest,
+          accounts: { ...latest.accounts, [email]: nextAccount },
+        };
+        setStore(nextStore);
+        await saveStore(nextStore);
+      })();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [liveWithShop, store.currentEmail]);
 
   const persist = useCallback(async (next: PersistedStore) => {
     setStore(next);
@@ -319,6 +349,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const make = input.make.trim();
       const model = input.model.trim();
+      const nowIso = new Date().toISOString();
       const vehicle: Vehicle = {
         ...input,
         id: createId('veh'),
@@ -328,6 +359,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         model,
         nickname: input.nickname?.trim() || undefined,
         photoUrl: undefined,
+        lastPmAt: nowIso,
+        lastPmMileage: input.mileage,
       };
       await updateAccount((current) => ({
         ...current,

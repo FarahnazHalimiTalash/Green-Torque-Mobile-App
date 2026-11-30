@@ -42,6 +42,12 @@ export type Vehicle = {
   nickname?: string;
   evType: EvType;
   photoUrl?: string;
+  /** Last completed preventive-maintenance date (ISO). */
+  lastPmAt?: string;
+  /** Odometer when last PM was completed. */
+  lastPmMileage?: number;
+  /** Last automatic PM reminder sent (ISO). */
+  lastPmReminderAt?: string;
 };
 
 export type Appointment = {

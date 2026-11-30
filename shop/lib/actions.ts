@@ -4,6 +4,11 @@ import { dropOffSlotTaken } from "./drop-off";
 import { ESTIMATE_CONSENT_VERSION, normalizePersonName } from "./estimate-consent";
 import { isClosedAppointment, isClosedRepair, recordAudit, type HistoryActor } from "./history";
 import { createId } from "./ids";
+import {
+  applyMaintenanceReminders,
+  isPmService,
+  markPreventiveMaintenanceDone,
+} from "./maintenance-reminders";
 import { customerSnapshot } from "./portal";
 import { serviceTypes, type ShopState } from "./types";
 import { vehiclePhotoFor } from "./vehicle-photo";
@@ -190,6 +195,7 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
     case "add_vehicle": {
       const make = action.payload.make.trim();
       const model = action.payload.model.trim();
+      const nowIso = new Date().toISOString();
       next.vehicles.unshift({
         id: createId("veh"),
         customerId: action.payload.customerId,
@@ -201,6 +207,8 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
         nickname: action.payload.nickname?.trim() || undefined,
         evType: action.payload.evType,
         photoUrl: vehiclePhotoFor(make, model, action.payload.evType),
+        lastPmAt: nowIso,
+        lastPmMileage: action.payload.mileage,
       });
       break;
     }
@@ -265,6 +273,10 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
       appointment.status = action.payload.status;
       if (action.payload.status === "confirmed") {
         notify(next, appointment.customerId, "Appointment confirmed", "Your drop-off time is confirmed.", `/(app)/appointment/${appointment.id}`);
+      }
+      if (action.payload.status === "completed" && isPmService(appointment.serviceTypeId)) {
+        const vehicle = next.vehicles.find((item) => item.id === appointment.vehicleId);
+        if (vehicle) markPreventiveMaintenanceDone(vehicle);
       }
       break;
     }
@@ -344,6 +356,10 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
         }
         if (action.payload.status === "picked_up") {
           order.pickedUpAt = new Date().toISOString();
+          if (isPmService(undefined, order.serviceSummary)) {
+            const vehicle = next.vehicles.find((item) => item.id === order.vehicleId);
+            if (vehicle) markPreventiveMaintenanceDone(vehicle);
+          }
         }
         if (action.payload.status === "in_progress") {
           notify(next, order.customerId, "Repair in progress", `Work has started on repair order #${order.number}.`, `/(app)/repair/${order.id}`);
@@ -794,7 +810,7 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
       break;
   }
 
-  return next;
+  return applyMaintenanceReminders(next);
 }
 
 export { customerSnapshot };
