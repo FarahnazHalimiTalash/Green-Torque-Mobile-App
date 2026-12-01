@@ -44,8 +44,10 @@ export default function HomeScreen() {
       <FadeIn>
         <View style={styles.greetingRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow}>Green Torque</Text>
-            <Text style={styles.hello}>Hi, {firstName}</Text>
+            <Text style={styles.hello}>Welcome, {firstName}</Text>
+            <Text style={styles.welcomeSub}>
+              Enjoy quick access to Green Torque essentials like booking, history, and your vehicles.
+            </Text>
           </View>
           {liveWithShop ? (
             <View style={styles.livePill}>
@@ -210,19 +212,19 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
-  eyebrow: {
-    color: colors.primaryDeep,
-    fontSize: type.overline,
-    fontFamily: fonts.bodyBold,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    marginBottom: 4,
-  },
   hello: {
     color: colors.text,
     fontSize: 28,
     fontFamily: fonts.display,
     letterSpacing: -0.7,
+  },
+  welcomeSub: {
+    color: colors.textMuted,
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: fonts.body,
+    marginTop: 6,
+    maxWidth: 320,
   },
   livePill: {
     flexDirection: 'row',
