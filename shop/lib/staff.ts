@@ -11,10 +11,7 @@ export function canUploadWorkMedia(role: UserRole) {
 
 export function shopNavLinks(role: UserRole) {
   if (role === "sub_admin") {
-    return [
-      { href: "/repair-orders", label: "Repair orders" },
-      { href: "/account", label: "Account" },
-    ];
+    return [{ href: "/repair-orders", label: "Repair orders" }];
   }
   return [
     { href: "/", label: "Today" },
@@ -23,7 +20,6 @@ export function shopNavLinks(role: UserRole) {
     { href: "/customers", label: "Customers" },
     { href: "/vehicles", label: "Vehicles" },
     { href: "/bays", label: "Bays" },
-    { href: "/account", label: "Account" },
   ];
 }
 

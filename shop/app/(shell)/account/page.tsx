@@ -2,11 +2,12 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
-import { Button, Card, Field, PageHeader, inputClass } from "@/components/ui";
+import { ShopIcon } from "@/components/icons";
+import { Button, Card, Field, inputClass } from "@/components/ui";
 import { useShop } from "@/lib/shop-context";
 
 export default function AccountPage() {
-  const { staff, act } = useShop();
+  const { staff, act, signOut } = useShop();
   const [fullName, setFullName] = useState(staff?.fullName ?? "");
   const [phone, setPhone] = useState(staff?.phone ?? "");
   const [avatarUrl, setAvatarUrl] = useState(staff?.avatarUrl ?? "");
@@ -87,36 +88,50 @@ export default function AccountPage() {
     .toUpperCase();
 
   return (
-    <div className="mx-auto grid max-w-2xl gap-5">
-      <PageHeader title="Account" icon="account" />
-
+    <div className="mx-auto grid max-w-xl gap-4">
       <Card>
-        <form className="grid gap-4" onSubmit={onSave}>
-          <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4">
+          <label className="relative cursor-pointer">
             {preview ? (
-              <img src={preview} alt="" className="h-20 w-20 rounded-full object-cover" />
+              <img src={preview} alt="" className="h-[84px] w-[84px] rounded-full object-cover" />
             ) : (
-              <div className="grid h-20 w-20 place-items-center rounded-full bg-[var(--gt-primary-muted)] text-lg font-bold text-gt-primary-deep">
+              <div className="grid h-[84px] w-[84px] place-items-center rounded-full bg-[var(--gt-primary-muted)] text-2xl font-bold text-gt-primary-deep">
                 {initials}
               </div>
             )}
-            <div className="grid gap-1">
-              <p className="font-bold text-gt-text">Profile photo</p>
-              <label className="inline-flex cursor-pointer text-sm font-bold text-gt-primary-deep">
-                Choose photo
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(event) => {
-                    setSaved(false);
-                    setFile(event.target.files?.[0] ?? null);
-                  }}
-                />
-              </label>
-            </div>
+            <span className="absolute bottom-0 right-0 grid h-7 w-7 place-items-center rounded-full border-2 border-white bg-gt-primary-deep text-white">
+              <ShopIcon name="camera" className="h-3.5 w-3.5" />
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(event) => {
+                setSaved(false);
+                setFile(event.target.files?.[0] ?? null);
+              }}
+            />
+          </label>
+          <div className="grid gap-1">
+            <p className="font-bold text-gt-text">Profile photo</p>
+            <label className="inline-flex cursor-pointer text-sm font-bold text-gt-primary-deep">
+              Choose photo
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(event) => {
+                  setSaved(false);
+                  setFile(event.target.files?.[0] ?? null);
+                }}
+              />
+            </label>
           </div>
+        </div>
+      </Card>
 
+      <Card>
+        <form className="grid gap-4" onSubmit={onSave}>
           <Field label="Full name">
             <input
               className={inputClass}
@@ -133,22 +148,19 @@ export default function AccountPage() {
               required
             />
           </Field>
-          <Field label="Email">
-            <input className={inputClass} value={staff.email} disabled />
-          </Field>
-          <Field label="Role">
-            <input
-              className={inputClass}
-              value={staff.role === "sub_admin" ? "Sub-admin" : staff.title || staff.role}
-              disabled
-            />
-          </Field>
+          <div className="grid gap-1">
+            <p className="text-xs font-bold uppercase tracking-wide text-gt-dim">Email</p>
+            <p className="text-sm font-medium text-gt-text">{staff.email}</p>
+          </div>
 
           {error ? <p className="text-sm text-gt-danger">{error}</p> : null}
           {saved ? <p className="text-sm font-semibold text-gt-primary-deep">Account saved.</p> : null}
 
           <Button type="submit" disabled={saving}>
             {saving ? "Saving…" : "Save account"}
+          </Button>
+          <Button type="button" variant="ghost" onClick={signOut}>
+            Sign out
           </Button>
         </form>
       </Card>

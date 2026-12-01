@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   CalendarDays,
+  Camera,
   CarFront,
   ClipboardList,
   LayoutDashboard,
@@ -19,6 +20,7 @@ export const shopIcons = {
   vehicles: CarFront,
   bays: ParkingSquare,
   account: UserRound,
+  camera: Camera,
   logout: LogOut,
   jobs: ClipboardList,
 } as const;

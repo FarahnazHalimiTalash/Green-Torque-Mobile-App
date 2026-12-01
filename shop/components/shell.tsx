@@ -10,7 +10,7 @@ import { useShop } from "@/lib/shop-context";
 import { shopNavLinks, subAdminHome } from "@/lib/staff";
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { ready, staff, signOut } = useShop();
+  const { ready, staff } = useShop();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -41,15 +41,28 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
       <aside className="border-b border-gt-border bg-gt-elevated/90 text-gt-text backdrop-blur-sm lg:border-r lg:border-b-0">
-        <Link href={home} className="block border-b border-gt-header bg-gt-header px-4 py-3">
-          <img
-            src="/logo.png"
-            alt="Green Torque Hybrid/EV Repair"
-            width={180}
-            height={48}
-            className="h-12 w-auto"
-          />
-        </Link>
+        <div className="flex items-center justify-between gap-3 border-b border-gt-header bg-gt-header px-4 py-3">
+          <Link href={home} className="min-w-0">
+            <img
+              src="/logo.png"
+              alt="Green Torque Hybrid/EV Repair"
+              width={180}
+              height={48}
+              className="h-12 w-auto"
+            />
+          </Link>
+          <Link
+            href="/account"
+            aria-label="Account"
+            className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-white/10 text-gt-on-dark transition hover:bg-white/15"
+          >
+            {staff.avatarUrl ? (
+              <img src={staff.avatarUrl} alt="" className="h-10 w-10 object-cover" />
+            ) : (
+              <ShopIcon name="account" className="h-5 w-5 text-gt-on-dark" />
+            )}
+          </Link>
+        </div>
         <div className="p-5">
           <nav className="grid gap-1.5">
             {links.map((link) => {
@@ -75,37 +88,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-          <div className="mt-8 rounded-[20px] border border-gt-border bg-gt-card p-4 text-sm shadow-[0_8px_24px_rgba(7,20,15,0.06)]">
-            <Link href="/account" className="flex items-center gap-3">
-              {staff.avatarUrl ? (
-                <img
-                  src={staff.avatarUrl}
-                  alt=""
-                  className="h-11 w-11 rounded-full object-cover"
-                />
-              ) : (
-                <div className="grid h-11 w-11 place-items-center rounded-full bg-[var(--gt-primary-muted)] text-sm font-bold text-gt-primary-deep">
-                  {staff.fullName
-                    .split(" ")
-                    .map((part) => part[0])
-                    .join("")
-                    .slice(0, 2)
-                    .toUpperCase()}
-                </div>
-              )}
-              <div className="min-w-0">
-                <p className="truncate font-bold text-gt-text">{staff.fullName}</p>
-                <p className="text-gt-muted">{staff.title}</p>
-              </div>
-            </Link>
-            <button
-              onClick={signOut}
-              className="mt-3 inline-flex items-center gap-2 text-gt-dim hover:text-gt-primary-deep"
-            >
-              <ShopIcon name="logout" className="h-4 w-4" />
-              Sign out
-            </button>
-          </div>
         </div>
       </aside>
       <div className="relative min-h-screen">
