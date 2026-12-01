@@ -45,9 +45,7 @@ export default function HomeScreen() {
         <View style={styles.greetingRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.hello}>Welcome, {firstName}</Text>
-            <Text style={styles.welcomeSub}>
-              Booking, history, and vehicles in one place.
-            </Text>
+            <Text style={styles.welcomeSub}>Your bookings, service history, and vehicles.</Text>
           </View>
           {liveWithShop ? (
             <View style={styles.livePill}>
