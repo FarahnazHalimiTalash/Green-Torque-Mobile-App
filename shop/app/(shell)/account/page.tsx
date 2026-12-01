@@ -88,12 +88,7 @@ export default function AccountPage() {
 
   return (
     <div className="mx-auto grid max-w-2xl gap-5">
-      <PageHeader
-        eyebrow="Account"
-        title="Your account"
-        subtitle="View your shop profile and add a profile photo."
-        icon="account"
-      />
+      <PageHeader title="Account" icon="account" />
 
       <Card>
         <form className="grid gap-4" onSubmit={onSave}>
@@ -107,8 +102,7 @@ export default function AccountPage() {
             )}
             <div className="grid gap-1">
               <p className="font-bold text-gt-text">Profile photo</p>
-              <p className="text-sm text-gt-muted">JPG, PNG, or WebP up to 8 MB.</p>
-              <label className="mt-1 inline-flex cursor-pointer text-sm font-bold text-gt-primary-deep">
+              <label className="inline-flex cursor-pointer text-sm font-bold text-gt-primary-deep">
                 Choose photo
                 <input
                   type="file"

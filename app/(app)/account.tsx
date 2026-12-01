@@ -69,8 +69,6 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <Text style={styles.lead}>Your account details and profile photo.</Text>
-
       <Card compact style={styles.card}>
         <View style={styles.avatarBlock}>
           <Pressable onPress={pickPhoto} style={styles.avatarBtn} accessibilityRole="button">
@@ -87,7 +85,6 @@ export default function AccountScreen() {
           </Pressable>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={styles.avatarTitle}>Profile photo</Text>
-            <Text style={styles.muted}>Tap to add or change your picture.</Text>
             <Pressable onPress={pickPhoto} hitSlop={6}>
               <Text style={styles.link}>Choose photo</Text>
             </Pressable>
@@ -114,10 +111,6 @@ export default function AccountScreen() {
           <Text style={styles.readLabel}>Email</Text>
           <Text style={styles.readValue}>{profile?.email ?? '—'}</Text>
         </View>
-        <View style={styles.readOnly}>
-          <Text style={styles.readLabel}>Role</Text>
-          <Text style={styles.readValue}>Customer</Text>
-        </View>
       </Card>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -130,15 +123,9 @@ export default function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  lead: {
-    color: colors.textMuted,
-    fontFamily: fonts.body,
-    fontSize: 14,
-    marginBottom: spacing.md,
-    marginTop: spacing.xs,
-  },
   card: {
     marginBottom: spacing.md,
+    marginTop: spacing.xs,
     borderRadius: radius.md,
   },
   avatarBlock: {
@@ -181,12 +168,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontFamily: fonts.displayMedium,
     fontSize: 16,
-  },
-  muted: {
-    color: colors.textMuted,
-    fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 18,
   },
   link: {
     color: colors.primaryDeep,

@@ -3,38 +3,34 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import type { Estimate } from '@/types';
 
-const furtherCopy: Record<'sent' | 'approved' | 'declined', { title: string; body: string; tone: 'pending' | 'ok' | 'no' }> = {
+const furtherCopy: Record<'sent' | 'approved' | 'declined', { title: string; body?: string; tone: 'pending' | 'ok' | 'no' }> = {
   sent: {
-    title: 'Waiting for your decision',
-    body: 'Approve this further-service estimate to continue the extra repair, or decline if you do not want that work.',
+    title: 'Estimate needs your decision',
+    body: 'Approve to continue, or decline this extra work.',
     tone: 'pending',
   },
   approved: {
-    title: 'Estimate approved & authorized',
-    body: 'You signed work authorization for this further-service estimate. The shop may continue the additional repair.',
+    title: 'Estimate approved',
     tone: 'ok',
   },
   declined: {
     title: 'Estimate declined',
-    body: 'You declined this further-service estimate. The diagnosis charge still applies. The shop will not do this extra work unless a new estimate is sent.',
     tone: 'no',
   },
 };
 
-const foundCopy: Record<'sent' | 'approved' | 'declined', { title: string; body: string; tone: 'pending' | 'ok' | 'no' }> = {
+const foundCopy: Record<'sent' | 'approved' | 'declined', { title: string; body?: string; tone: 'pending' | 'ok' | 'no' }> = {
   sent: {
-    title: 'New problem found — waiting for your decision',
-    body: 'The shop found another issue while working on your vehicle. Approve this estimate to have it repaired, or decline if you do not want that extra work.',
+    title: 'New problem found',
+    body: 'Approve the estimate to repair it, or decline.',
     tone: 'pending',
   },
   approved: {
-    title: 'New-problem estimate approved & authorized',
-    body: 'You signed work authorization for this extra repair. The shop may continue that work.',
+    title: 'New-problem estimate approved',
     tone: 'ok',
   },
   declined: {
     title: 'New-problem estimate declined',
-    body: 'You declined this extra repair. The shop will not do that additional work unless a new estimate is sent.',
     tone: 'no',
   },
 };
@@ -69,7 +65,7 @@ export function EstimateDecisionBox({
       >
         {result.title}
       </Text>
-      <Text style={styles.body}>{result.body}</Text>
+      {result.body ? <Text style={styles.body}>{result.body}</Text> : null}
     </View>
   );
 }
@@ -95,7 +91,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: fonts.bodyBold,
-    fontSize: 16,
+    fontSize: 15,
   },
   pendingText: {
     color: colors.warning,
@@ -108,8 +104,8 @@ const styles = StyleSheet.create({
   },
   body: {
     color: colors.text,
-    lineHeight: 21,
-    fontSize: 15,
+    lineHeight: 20,
+    fontSize: 14,
     fontFamily: fonts.body,
   },
 });

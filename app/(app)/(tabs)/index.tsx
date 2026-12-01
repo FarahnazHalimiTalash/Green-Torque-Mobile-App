@@ -11,7 +11,7 @@ import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { dueChargesForOrder, dueTotal } from '@/lib/billing';
 import { paymentMethodLabel } from '@/lib/card';
-import { formatMoney, formatVehicleIdentity, repairStatusCopy, repairTimeline, vehicleLabel } from '@/lib/format';
+import { formatMoney, formatVehicleIdentity, repairTimeline, vehicleLabel } from '@/lib/format';
 import type { RepairStatus } from '@/types';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -45,9 +45,7 @@ export default function HomeScreen() {
         <View style={styles.greetingRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.hello}>Welcome, {firstName}</Text>
-            <Text style={styles.welcomeSub}>
-              Enjoy quick access to Green Torque essentials like booking, history, and your vehicles.
-            </Text>
+            <Text style={styles.welcomeSub}>Booking, history, and vehicles in one place.</Text>
           </View>
           {liveWithShop ? (
             <View style={styles.livePill}>
@@ -87,7 +85,6 @@ export default function HomeScreen() {
               </View>
               <View style={styles.vehicleCopy}>
                 <Text style={styles.rowTitle}>Add your vehicle</Text>
-                <Text style={styles.muted}>Needed to book service</Text>
               </View>
               <Button
                 label="Add"
@@ -115,9 +112,6 @@ export default function HomeScreen() {
               {activeRepair.serviceSummary}
             </Text>
             <CompactProgress status={activeRepair.status} />
-            <Text style={styles.progressLabel}>
-              {repairStatusCopy[activeRepair.status] ?? activeRepair.status}
-            </Text>
 
             {pendingEstimates.map((item) => (
               <EstimateDecisionBox key={item.id} status={item.estimate.status} variant="found_problem" />
@@ -143,9 +137,8 @@ export default function HomeScreen() {
         ) : (
           <Card compact tone="quiet" style={styles.listCard}>
             <View style={styles.emptyService}>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.rowTitle}>No active service</Text>
-                <Text style={styles.muted}>Book when you need hybrid/EV care</Text>
               </View>
               <Button
                 label="Book"
@@ -171,11 +164,9 @@ export default function HomeScreen() {
               </Text>
               {due.length && activeRepair ? (
                 <Text style={styles.muted} numberOfLines={1}>
-                  {formatMoney(dueTotal(due))} due on RO #{activeRepair.number}
+                  {formatMoney(dueTotal(due))} due · RO #{activeRepair.number}
                 </Text>
-              ) : (
-                <Text style={styles.muted}>Manage card on file</Text>
-              )}
+              ) : null}
             </View>
             <Icon name="chevronRight" size={18} color={colors.textDim} />
           </View>
@@ -190,7 +181,6 @@ export default function HomeScreen() {
             </View>
             <View style={styles.vehicleCopy}>
               <Text style={styles.rowTitle}>Account</Text>
-              <Text style={styles.muted}>Profile info and photo</Text>
             </View>
             <Icon name="chevronRight" size={18} color={colors.textDim} />
           </View>
@@ -319,12 +309,6 @@ const styles = StyleSheet.create({
   },
   progressSegOn: {
     backgroundColor: colors.primary,
-  },
-  progressLabel: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontFamily: fonts.bodyMedium,
-    marginTop: -2,
   },
   actionRow: {
     flexDirection: 'row',
