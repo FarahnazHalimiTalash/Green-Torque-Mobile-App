@@ -45,6 +45,21 @@ export default function HomeScreen() {
         <View style={styles.greetingRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.hello}>Welcome, {firstName}</Text>
+            <Text style={styles.welcomeSub}>
+              Quick access to{' '}
+              <Text style={styles.inlineLink} onPress={() => router.push('/(app)/(tabs)/book')}>
+                booking
+              </Text>
+              ,{' '}
+              <Text style={styles.inlineLink} onPress={() => router.push('/(app)/(tabs)/history')}>
+                history
+              </Text>
+              , and{' '}
+              <Text style={styles.inlineLink} onPress={() => router.push('/(app)/(tabs)/vehicles')}>
+                vehicles
+              </Text>
+              .
+            </Text>
           </View>
           {liveWithShop ? (
             <View style={styles.livePill}>
@@ -52,29 +67,6 @@ export default function HomeScreen() {
               <Text style={styles.liveText}>Live</Text>
             </View>
           ) : null}
-        </View>
-        <View style={styles.quickLinks}>
-          <Pressable
-            style={styles.quickLink}
-            onPress={() => router.push('/(app)/(tabs)/book')}
-            accessibilityRole="button">
-            <Icon name="book" size={18} color={colors.primaryDeep} />
-            <Text style={styles.quickLinkText}>Book</Text>
-          </Pressable>
-          <Pressable
-            style={styles.quickLink}
-            onPress={() => router.push('/(app)/(tabs)/history')}
-            accessibilityRole="button">
-            <Icon name="history" size={18} color={colors.primaryDeep} />
-            <Text style={styles.quickLinkText}>History</Text>
-          </Pressable>
-          <Pressable
-            style={styles.quickLink}
-            onPress={() => router.push('/(app)/(tabs)/vehicles')}
-            accessibilityRole="button">
-            <Icon name="vehicles" size={18} color={colors.primaryDeep} />
-            <Text style={styles.quickLinkText}>Vehicles</Text>
-          </Pressable>
         </View>
       </FadeIn>
 
@@ -230,27 +222,18 @@ const styles = StyleSheet.create({
     fontFamily: fonts.display,
     letterSpacing: -0.7,
   },
-  quickLinks: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: spacing.md,
+  welcomeSub: {
+    color: colors.textMuted,
+    fontSize: 14,
+    lineHeight: 21,
+    fontFamily: fonts.body,
+    marginTop: 6,
+    maxWidth: 340,
   },
-  quickLink: {
-    flex: 1,
-    minHeight: 64,
-    borderRadius: radius.md,
-    backgroundColor: colors.white,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-  },
-  quickLinkText: {
-    color: colors.text,
-    fontSize: 13,
+  inlineLink: {
+    color: colors.primaryDeep,
     fontFamily: fonts.bodyBold,
+    textDecorationLine: 'underline',
   },
   livePill: {
     flexDirection: 'row',
