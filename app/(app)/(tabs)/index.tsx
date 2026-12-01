@@ -7,7 +7,7 @@ import { Screen } from '@/components/ui/Screen';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { VehiclePhoto } from '@/components/ui/VehiclePhoto';
-import { colors, fonts, radius, spacing, type } from '@/constants/theme';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { dueChargesForOrder, dueTotal } from '@/lib/billing';
 import { paymentMethodLabel } from '@/lib/card';
