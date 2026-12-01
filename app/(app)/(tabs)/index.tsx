@@ -13,7 +13,7 @@ import { dueChargesForOrder, dueTotal } from '@/lib/billing';
 import { paymentMethodLabel } from '@/lib/card';
 import { formatMoney, formatVehicleIdentity, repairTimeline, vehicleLabel } from '@/lib/format';
 import type { RepairStatus } from '@/types';
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 function CompactProgress({ status }: { status: RepairStatus }) {
@@ -47,17 +47,17 @@ export default function HomeScreen() {
             <Text style={styles.hello}>Welcome, {firstName}</Text>
             <Text style={styles.welcomeSub}>
               Quick access to{' '}
-              <Text style={styles.inlineLink} onPress={() => router.push('/(app)/(tabs)/book')}>
-                booking
-              </Text>
+              <Link href="/(app)/(tabs)/book" asChild>
+                <Text style={styles.inlineLink}>booking</Text>
+              </Link>
               ,{' '}
-              <Text style={styles.inlineLink} onPress={() => router.push('/(app)/(tabs)/history')}>
-                history
-              </Text>
+              <Link href="/(app)/(tabs)/history" asChild>
+                <Text style={styles.inlineLink}>history</Text>
+              </Link>
               , and{' '}
-              <Text style={styles.inlineLink} onPress={() => router.push('/(app)/(tabs)/vehicles')}>
-                vehicles
-              </Text>
+              <Link href="/(app)/(tabs)/vehicles" asChild>
+                <Text style={styles.inlineLink}>vehicles</Text>
+              </Link>
               .
             </Text>
           </View>
