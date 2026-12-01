@@ -12,6 +12,7 @@ type Props = {
   includeTopInset?: boolean;
   /** Kept for call-site compatibility; screens use a flat bg + watermark. */
   variant?: 'default' | 'hero';
+  watermark?: boolean;
 };
 
 export function Screen({
@@ -19,13 +20,14 @@ export function Screen({
   scroll = true,
   style,
   includeTopInset = true,
+  watermark = true,
 }: Props) {
   return (
     <SafeAreaView
       style={styles.safe}
       edges={includeTopInset ? ['top', 'left', 'right'] : ['left', 'right']}>
       <View style={styles.frame}>
-        <PageWatermark />
+        {watermark ? <PageWatermark /> : null}
         {scroll ? (
           <ScrollView
             style={styles.scroll}

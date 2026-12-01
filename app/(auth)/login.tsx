@@ -30,7 +30,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <Screen>
+    <Screen watermark={false}>
       <FadeIn>
         <Pressable onPress={() => router.back()}>
           <Text style={styles.back}>Back</Text>

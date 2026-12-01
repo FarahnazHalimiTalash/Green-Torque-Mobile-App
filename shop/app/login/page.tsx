@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { PageWatermark } from "@/components/page-watermark";
 import { Button, Field, inputClass } from "@/components/ui";
 import { ShopProvider, useShop } from "@/lib/shop-context";
 import { subAdminHome } from "@/lib/staff";
@@ -40,10 +39,9 @@ function LoginForm() {
 
   return (
     <main className="relative flex min-h-screen items-center justify-center p-6">
-      <PageWatermark />
       <form
         onSubmit={onSubmit}
-        className="relative z-10 w-full max-w-md rounded-[28px] border border-gt-border bg-gt-card/95 p-8 shadow-[0_16px_40px_rgba(7,20,15,0.08)] backdrop-blur-[2px]"
+        className="relative w-full max-w-md rounded-[28px] border border-gt-border bg-gt-card p-8 shadow-[0_16px_40px_rgba(7,20,15,0.08)]"
       >
         <div className="mb-5 inline-flex rounded-2xl bg-gt-header px-3 py-2">
           <img
