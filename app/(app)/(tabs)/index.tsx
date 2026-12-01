@@ -13,7 +13,7 @@ import { dueChargesForOrder, dueTotal } from '@/lib/billing';
 import { paymentMethodLabel } from '@/lib/card';
 import { formatMoney, formatVehicleIdentity, repairTimeline, vehicleLabel } from '@/lib/format';
 import type { RepairStatus } from '@/types';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 function CompactProgress({ status }: { status: RepairStatus }) {
@@ -46,19 +46,7 @@ export default function HomeScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.hello}>Welcome, {firstName}</Text>
             <Text style={styles.welcomeSub}>
-              Quick access to{' '}
-              <Link href="/(app)/(tabs)/book" asChild>
-                <Text style={styles.inlineLink}>booking</Text>
-              </Link>
-              ,{' '}
-              <Link href="/(app)/(tabs)/history" asChild>
-                <Text style={styles.inlineLink}>history</Text>
-              </Link>
-              , and{' '}
-              <Link href="/(app)/(tabs)/vehicles" asChild>
-                <Text style={styles.inlineLink}>vehicles</Text>
-              </Link>
-              .
+              Booking, history, and vehicles in one place.
             </Text>
           </View>
           {liveWithShop ? (
@@ -229,11 +217,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     marginTop: 6,
     maxWidth: 340,
-  },
-  inlineLink: {
-    color: colors.primaryDeep,
-    fontFamily: fonts.bodyBold,
-    textDecorationLine: 'underline',
   },
   livePill: {
     flexDirection: 'row',
