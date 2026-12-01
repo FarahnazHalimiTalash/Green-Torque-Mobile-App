@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { ShopIcon } from "@/components/icons";
 import { Button, Card, Field, PageHeader, StatusBadge, inputClass } from "@/components/ui";
 import { formatDateTime, vehicleLabel } from "@/lib/format";
 import { useShop } from "@/lib/shop-context";
@@ -45,12 +46,15 @@ export default function TodayPage() {
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="Today" />
+      <PageHeader title="Today" icon="today" />
       {error ? <p className="text-gt-danger">{error}</p> : null}
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">Appointments</h2>
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <ShopIcon name="appointments" className="h-[18px] w-[18px] text-gt-primary-deep" />
+              Appointments
+            </h2>
             <div className="flex gap-2">
               <select className={inputClass} value={bayId} onChange={(event) => setBayId(event.target.value)}>
                 {state.bays.map((bay) => (
@@ -98,7 +102,10 @@ export default function TodayPage() {
           </div>
         </Card>
         <Card>
-          <h2 className="mb-4 text-lg font-bold">Active repair orders</h2>
+          <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
+            <ShopIcon name="repair-orders" className="h-[18px] w-[18px] text-gt-primary-deep" />
+            Active repair orders
+          </h2>
           <div className="grid gap-3">
             {activeOrders.map((order) => {
               const customer = state.customers.find((item) => item.id === order.customerId);
@@ -138,7 +145,10 @@ function WalkInForm() {
 
   return (
     <Card>
-      <h2 className="mb-4 text-lg font-bold">Walk-in / create repair order</h2>
+      <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
+        <ShopIcon name="jobs" className="h-[18px] w-[18px] text-gt-primary-deep" />
+        Walk-in / create repair order
+      </h2>
       <form
         className="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
         onSubmit={async (event) => {

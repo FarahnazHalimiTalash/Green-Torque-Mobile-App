@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import { ShopIcon } from "@/components/icons";
 import { Button, Card, Field, StatusBadge, inputClass } from "@/components/ui";
 import { dueChargesForOrder } from "@/lib/billing";
 import { paymentMethodLabel } from "@/lib/card";
@@ -270,9 +271,14 @@ export default function RepairOrderPage() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[34px] font-extrabold leading-tight tracking-tight text-gt-text">
-            #{order.number} · {order.serviceSummary}
-          </h1>
+          <div className="mb-1 flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--gt-primary-muted)] text-gt-primary-deep">
+              <ShopIcon name="repair-orders" className="h-5 w-5" />
+            </span>
+            <h1 className="text-[34px] font-extrabold leading-tight tracking-tight text-gt-text">
+              #{order.number} · {order.serviceSummary}
+            </h1>
+          </div>
           <p className="text-gt-muted">
             {customer?.fullName} · {vehicle ? vehicleLabel(vehicle) : "Vehicle"} · {formatDateTime(order.openedAt)}
           </p>

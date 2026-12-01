@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   ParkingSquare,
+  UserRound,
   Users,
   Wrench,
 } from "lucide-react";
@@ -17,6 +18,7 @@ export const shopIcons = {
   customers: Users,
   vehicles: CarFront,
   bays: ParkingSquare,
+  account: UserRound,
   logout: LogOut,
   jobs: ClipboardList,
 } as const;
@@ -25,7 +27,7 @@ export type ShopIconKey = keyof typeof shopIcons;
 
 export function ShopIcon({
   name,
-  className = "h-4 w-4",
+  className = "h-4 w-4 shrink-0",
   strokeWidth = 1.85,
 }: {
   name: ShopIconKey;
@@ -43,5 +45,10 @@ export function navIconForHref(href: string): ShopIconKey {
   if (href.startsWith("/customers")) return "customers";
   if (href.startsWith("/vehicles")) return "vehicles";
   if (href.startsWith("/bays")) return "bays";
+  if (href.startsWith("/account")) return "account";
   return "today";
+}
+
+export function pageIconForPath(pathname: string): ShopIconKey {
+  return navIconForHref(pathname);
 }

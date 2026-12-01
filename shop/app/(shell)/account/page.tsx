@@ -92,6 +92,7 @@ export default function AccountPage() {
         eyebrow="Account"
         title="Your account"
         subtitle="View your shop profile and add a profile photo."
+        icon="account"
       />
 
       <Card>
