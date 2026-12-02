@@ -3,10 +3,11 @@ import { Card } from '@/components/ui/Card';
 import { FadeIn } from '@/components/ui/FadeIn';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Screen } from '@/components/ui/Screen';
+import { VehiclePhoto } from '@/components/ui/VehiclePhoto';
 import { colors, fonts } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { formatVehicleIdentity, vehicleLabel } from '@/lib/format';
-import { VehiclePhoto } from '@/components/ui/VehiclePhoto';
+import { getPmDueInfo } from '@/lib/pm-due';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -30,6 +31,7 @@ export default function VehiclesScreen() {
         <View style={{ gap: 16 }}>
           {vehicles.map((vehicle, index) => {
             const selected = selectedVehicle?.id === vehicle.id;
+            const pm = getPmDueInfo(vehicle);
             return (
               <FadeIn key={vehicle.id} delay={70 + index * 55}>
                 <Card
@@ -38,11 +40,19 @@ export default function VehiclesScreen() {
                   media={<VehiclePhoto vehicle={vehicle} height={178} />}>
                   <Text style={styles.name}>{vehicleLabel(vehicle)}</Text>
                   <Text style={styles.meta}>{formatVehicleIdentity(vehicle)}</Text>
+                  <Text style={[styles.pm, pm.isDue && styles.pmDue]}>{pm.label}</Text>
                   <Button
                     label={selected ? 'Selected' : 'Use on home'}
                     variant={selected ? 'secondary' : 'ghost'}
                     onPress={() => selectVehicle(vehicle.id)}
                   />
+                  {pm.isDue ? (
+                    <Button
+                      label="Book PM"
+                      compact
+                      onPress={() => router.push('/(app)/(tabs)/book')}
+                    />
+                  ) : null}
                 </Card>
               </FadeIn>
             );
@@ -70,5 +80,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: fonts.body,
     lineHeight: 20,
+  },
+  pm: {
+    color: colors.primaryDeep,
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+  },
+  pmDue: {
+    color: colors.warning,
   },
 });

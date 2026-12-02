@@ -19,8 +19,6 @@ export default function TodayPage() {
     if (!state) return [];
     const start = new Date();
     start.setHours(0, 0, 0, 0);
-    const end = new Date();
-    end.setHours(23, 59, 59, 999);
     return state.appointments
       .filter((item) => {
         const at = new Date(item.scheduledAt).getTime();
@@ -33,6 +31,33 @@ export default function TodayPage() {
     (item) => item.status !== "picked_up" && item.status !== "cancelled",
   ) ?? [];
 
+  const groups = useMemo(() => {
+    const awaitingApproval = activeOrders.filter(
+      (order) =>
+        order.status === "awaiting_approval" ||
+        order.pauseReason === "waiting_on_approval" ||
+        order.estimate?.status === "sent" ||
+        (order.foundProblems ?? []).some((item) => item.estimate.status === "sent"),
+    );
+    const waitingParts = activeOrders.filter(
+      (order) => order.status === "waiting_on_parts" || order.pauseReason === "waiting_on_parts",
+    );
+    const inBay = activeOrders.filter(
+      (order) =>
+        !awaitingApproval.includes(order) &&
+        !waitingParts.includes(order) &&
+        (order.status === "checked_in" ||
+          order.status === "diagnosis" ||
+          order.status === "in_progress" ||
+          order.status === "inspection" ||
+          order.status === "quality_check"),
+    );
+    const ready = activeOrders.filter(
+      (order) => order.status === "ready" || order.status === "invoiced",
+    );
+    return { awaitingApproval, waitingParts, inBay, ready };
+  }, [activeOrders]);
+
   async function checkIn(appointmentId: string) {
     setError("");
     try {
@@ -43,6 +68,44 @@ export default function TodayPage() {
   }
 
   if (!state) return null;
+
+  function OrderGroup({
+    title,
+    orders,
+  }: {
+    title: string;
+    orders: typeof activeOrders;
+  }) {
+    if (!orders.length) return null;
+    return (
+      <div className="grid gap-3">
+        <h3 className="text-sm font-bold uppercase tracking-wide text-gt-muted">{title}</h3>
+        {orders.map((order) => {
+          const customer = state!.customers.find((item) => item.id === order.customerId);
+          const vehicle = state!.vehicles.find((item) => item.id === order.vehicleId);
+          const tech = state!.staff.find((item) => item.id === order.assignedTechnicianId);
+          return (
+            <Link
+              key={order.id}
+              href={`/repair-orders/${order.id}`}
+              className="rounded-2xl border border-gt-border bg-gt-card-alt p-4 hover:border-gt-primary"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-bold">
+                  #{order.number} · {order.serviceSummary}
+                </p>
+                <StatusBadge status={order.status} />
+              </div>
+              <p className="mt-1 text-sm text-gt-muted">
+                {customer?.fullName} · {vehicle ? vehicleLabel(vehicle) : "Vehicle"} ·{" "}
+                {order.bayName ?? "Unassigned bay"} · {tech?.fullName ?? "No technician"}
+              </p>
+            </Link>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-6">
@@ -58,12 +121,20 @@ export default function TodayPage() {
             <div className="flex gap-2">
               <select className={inputClass} value={bayId} onChange={(event) => setBayId(event.target.value)}>
                 {state.bays.map((bay) => (
-                  <option key={bay.id} value={bay.id}>{bay.name}</option>
+                  <option key={bay.id} value={bay.id}>
+                    {bay.name}
+                  </option>
                 ))}
               </select>
-              <select className={inputClass} value={technicianId} onChange={(event) => setTechnicianId(event.target.value)}>
+              <select
+                className={inputClass}
+                value={technicianId}
+                onChange={(event) => setTechnicianId(event.target.value)}
+              >
                 {state.staff.map((person) => (
-                  <option key={person.id} value={person.id}>{person.fullName}</option>
+                  <option key={person.id} value={person.id}>
+                    {person.fullName}
+                  </option>
                 ))}
               </select>
             </div>
@@ -78,8 +149,13 @@ export default function TodayPage() {
                 <div key={appointment.id} className="rounded-2xl border border-gt-border bg-gt-card-alt p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-bold">{customer?.fullName} · {vehicle ? vehicleLabel(vehicle) : "Vehicle"}</p>
-                      <p className="text-sm text-gt-muted">{service?.name} · {formatDateTime(appointment.scheduledAt)}</p>
+                      <p className="font-bold">
+                        {customer?.fullName} · {vehicle ? vehicleLabel(vehicle) : "Vehicle"}
+                      </p>
+                      <p className="text-sm text-gt-muted">
+                        {service?.name} · {formatDateTime(appointment.scheduledAt)}
+                        {appointment.visitMode === "wait" ? " · Wait" : " · Drop-off"}
+                      </p>
                     </div>
                     <StatusBadge status={appointment.status} />
                   </div>
@@ -87,7 +163,15 @@ export default function TodayPage() {
                   {appointment.status === "requested" || appointment.status === "confirmed" ? (
                     <div className="mt-3 flex gap-2">
                       {appointment.status === "requested" ? (
-                        <Button variant="secondary" onClick={() => act({ type: "update_appointment", payload: { id: appointment.id, status: "confirmed" } })}>
+                        <Button
+                          variant="secondary"
+                          onClick={() =>
+                            act({
+                              type: "update_appointment",
+                              payload: { id: appointment.id, status: "confirmed" },
+                            })
+                          }
+                        >
                           Confirm
                         </Button>
                       ) : null}
@@ -106,24 +190,12 @@ export default function TodayPage() {
             <ShopIcon name="repair-orders" className="h-[18px] w-[18px] text-gt-primary-deep" />
             Active repair orders
           </h2>
-          <div className="grid gap-3">
-            {activeOrders.map((order) => {
-              const customer = state.customers.find((item) => item.id === order.customerId);
-              const vehicle = state.vehicles.find((item) => item.id === order.vehicleId);
-              const tech = state.staff.find((item) => item.id === order.assignedTechnicianId);
-              const subAdmin = state.staff.find((item) => item.id === order.assignedSubAdminId);
-              return (
-                <Link key={order.id} href={`/repair-orders/${order.id}`} className="rounded-2xl border border-gt-border bg-gt-card-alt p-4 hover:border-gt-primary">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-bold">#{order.number} · {order.serviceSummary}</p>
-                    <StatusBadge status={order.status} />
-                  </div>
-                  <p className="mt-1 text-sm text-gt-muted">
-                    {customer?.fullName} · {vehicle ? vehicleLabel(vehicle) : "Vehicle"} · {order.bayName ?? "Unassigned bay"} · {tech?.fullName ?? "No technician"} · {subAdmin?.fullName ?? "No sub-admin"}
-                  </p>
-                </Link>
-              );
-            })}
+          <div className="grid gap-5">
+            <OrderGroup title="Needs approval" orders={groups.awaitingApproval} />
+            <OrderGroup title="Waiting on parts" orders={groups.waitingParts} />
+            <OrderGroup title="In bay" orders={groups.inBay} />
+            <OrderGroup title="Ready / invoiced" orders={groups.ready} />
+            {!activeOrders.length ? <p className="text-gt-muted">No active repair orders</p> : null}
           </div>
         </Card>
       </div>
@@ -162,25 +234,35 @@ function WalkInForm() {
         <Field label="Customer">
           <select className={inputClass} value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
             {state.customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>{customer.fullName}</option>
+              <option key={customer.id} value={customer.id}>
+                {customer.fullName}
+              </option>
             ))}
           </select>
         </Field>
         <Field label="Vehicle">
           <select className={inputClass} value={vehicleId} onChange={(event) => setVehicleId(event.target.value)}>
             {vehicles.map((vehicle) => (
-              <option key={vehicle.id} value={vehicle.id}>{vehicleLabel(vehicle)}</option>
+              <option key={vehicle.id} value={vehicle.id}>
+                {vehicleLabel(vehicle)}
+              </option>
             ))}
           </select>
         </Field>
         <Field label="Service">
-          <select className={inputClass} value={serviceSummary} onChange={(event) => setServiceSummary(event.target.value)}>
+          <select
+            className={inputClass}
+            value={serviceSummary}
+            onChange={(event) => setServiceSummary(event.target.value)}
+          >
             {SERVICE_GROUPS.map((group) => (
               <optgroup key={group.id} label={group.label}>
                 {serviceTypes
                   .filter((service) => service.category === group.id)
                   .map((service) => (
-                    <option key={service.id} value={service.name}>{service.name}</option>
+                    <option key={service.id} value={service.name}>
+                      {service.name}
+                    </option>
                   ))}
               </optgroup>
             ))}
@@ -189,14 +271,22 @@ function WalkInForm() {
         <Field label="Bay">
           <select className={inputClass} value={bayId} onChange={(event) => setBayId(event.target.value)}>
             {state.bays.map((bay) => (
-              <option key={bay.id} value={bay.id}>{bay.name}</option>
+              <option key={bay.id} value={bay.id}>
+                {bay.name}
+              </option>
             ))}
           </select>
         </Field>
         <Field label="Technician">
-          <select className={inputClass} value={technicianId} onChange={(event) => setTechnicianId(event.target.value)}>
+          <select
+            className={inputClass}
+            value={technicianId}
+            onChange={(event) => setTechnicianId(event.target.value)}
+          >
             {state.staff.map((person) => (
-              <option key={person.id} value={person.id}>{person.fullName}</option>
+              <option key={person.id} value={person.id}>
+                {person.fullName}
+              </option>
             ))}
           </select>
         </Field>

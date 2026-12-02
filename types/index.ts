@@ -15,9 +15,17 @@ export type RepairStatus =
   | 'inspection'
   | 'ready'
   | 'picked_up'
-  | 'cancelled';
+  | 'cancelled'
+  | 'awaiting_approval'
+  | 'waiting_on_parts'
+  | 'quality_check'
+  | 'invoiced';
+
+export type RepairPauseReason = 'waiting_on_parts' | 'waiting_on_approval';
 
 export type EstimateStatus = 'draft' | 'sent' | 'approved' | 'declined' | 'expired';
+
+export type EstimateUrgency = 'now' | 'soon' | 'wait';
 
 export type MediaKind = 'photo' | 'video_clip' | 'diagnostic_report';
 
@@ -43,6 +51,7 @@ export type Vehicle = {
   nickname?: string;
   evType: EvType;
   photoUrl?: string;
+  licensePlate?: string;
   /** Last completed preventive-maintenance date (ISO). */
   lastPmAt?: string;
   /** Odometer when last PM was completed. */
@@ -59,6 +68,8 @@ export type ServiceType = {
   description: string;
 };
 
+export type AppointmentVisitMode = 'drop_off' | 'wait';
+
 export type Appointment = {
   id: string;
   customerId: string;
@@ -70,6 +81,7 @@ export type Appointment = {
   photoUris: string[];
   videoUris: string[];
   createdAt: string;
+  visitMode?: AppointmentVisitMode;
 };
 
 export type TechnicianNote = {
@@ -93,12 +105,21 @@ export type EstimateLine = {
   id: string;
   name: string;
   amount: number;
+  /** Plain-English reason shown to the customer. */
+  why?: string;
+  urgency?: EstimateUrgency;
+  photoUri?: string;
+  /** Per-line customer decision when estimate is sent. */
+  customerDecision?: 'approved' | 'declined' | 'pending';
 };
 
 export type EstimateConsent = {
   signatureFullName: string;
   signedAt: string;
   termsVersion: string;
+  /** Snapshot of estimate id/version at signing time. */
+  estimateVersion?: string;
+  deviceLabel?: string;
 };
 
 export type Estimate = {
@@ -108,6 +129,8 @@ export type Estimate = {
   lines: EstimateLine[];
   sentAt?: string;
   respondedAt?: string;
+  /** Bumps when shop edits a sent estimate — requires fresh approval. */
+  version?: number;
   /** Required when the customer approves further work after diagnosis. */
   consent?: EstimateConsent;
 };
@@ -208,6 +231,12 @@ export type RepairOrder = {
   serviceSummary: string;
   bayName?: string;
   status: RepairStatus;
+  /** Why work is paused (parts / approval). */
+  pauseReason?: RepairPauseReason | null;
+  /** Customer-facing ETA when set by the shop. */
+  etaAt?: string;
+  /** Balance must be paid before pickup is allowed. */
+  paymentRequiredBeforePickup?: boolean;
   openedAt: string;
   readyAt?: string;
   pickedUpAt?: string;

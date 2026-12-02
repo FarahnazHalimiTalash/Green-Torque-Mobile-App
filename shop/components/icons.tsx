@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Camera,
   CarFront,
+  BarChart3,
   ClipboardList,
   LayoutDashboard,
   LogOut,
@@ -19,6 +20,7 @@ export const shopIcons = {
   customers: Users,
   vehicles: CarFront,
   bays: ParkingSquare,
+  reports: BarChart3,
   account: UserRound,
   camera: Camera,
   logout: LogOut,
@@ -47,6 +49,7 @@ export function navIconForHref(href: string): ShopIconKey {
   if (href.startsWith("/customers")) return "customers";
   if (href.startsWith("/vehicles")) return "vehicles";
   if (href.startsWith("/bays")) return "bays";
+  if (href.startsWith("/reports")) return "reports";
   if (href.startsWith("/account")) return "account";
   return "today";
 }

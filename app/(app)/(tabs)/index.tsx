@@ -4,48 +4,75 @@ import { EstimateDecisionBox } from '@/components/ui/EstimateDecisionBox';
 import { FadeIn } from '@/components/ui/FadeIn';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
-import { SectionHeader } from '@/components/ui/SectionHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { VehiclePhoto } from '@/components/ui/VehiclePhoto';
+import { SHOP_INFO } from '@/constants/shop-info';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { dueChargesForOrder, dueTotal } from '@/lib/billing';
-import { paymentMethodLabel } from '@/lib/card';
-import { formatMoney, formatVehicleIdentity, repairTimeline, vehicleLabel } from '@/lib/format';
+import { formatDateTime, formatMoney, formatVehicleIdentity, pauseReasonCopy, repairTimeline, vehicleLabel } from '@/lib/format';
 import type { RepairStatus } from '@/types';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 function CompactProgress({ status }: { status: RepairStatus }) {
   const currentIndex = repairTimeline.indexOf(status as (typeof repairTimeline)[number]);
   return (
     <View style={styles.progress}>
       {repairTimeline.map((step, index) => {
-        const done = index <= currentIndex;
+        const done = currentIndex >= 0 && index <= currentIndex;
         return <View key={step} style={[styles.progressSeg, done && styles.progressSegOn]} />;
       })}
     </View>
   );
 }
 
+function QuickAction({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: 'call' | 'chat' | 'navigate' | 'book';
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable onPress={onPress} style={styles.quickAction} accessibilityRole="button">
+      <View style={styles.quickIcon}>
+        <Icon name={icon} size={18} color={colors.primaryDeep} />
+      </View>
+      <Text style={styles.quickLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export default function HomeScreen() {
-  const { profile, selectedVehicle, activeRepair, signOut, liveWithShop, paymentMethods, payments } =
-    useApp();
+  const { profile, selectedVehicle, activeRepair, liveWithShop, payments } = useApp();
   const due = activeRepair ? dueChargesForOrder(activeRepair, payments) : [];
-  const card = paymentMethods[0];
+  const balance = dueTotal(due);
   const firstName = profile?.fullName.split(' ')[0] ?? 'there';
   const pendingEstimates = (activeRepair?.foundProblems ?? []).filter(
     (item) => item.estimate.status === 'sent',
   );
   const hasMainEstimate = activeRepair?.estimate?.status === 'sent';
+  const needsEstimateDecision = hasMainEstimate || pendingEstimates.length > 0;
+  const payBeforePickup =
+    !!activeRepair &&
+    (activeRepair.status === 'ready' || activeRepair.status === 'invoiced') &&
+    (activeRepair.paymentRequiredBeforePickup !== false) &&
+    balance > 0;
+  const pauseLabel =
+    activeRepair?.pauseReason != null ? pauseReasonCopy[activeRepair.pauseReason] : null;
 
   return (
     <Screen includeTopInset={false}>
       <FadeIn>
         <View style={styles.greetingRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.hello}>Welcome, {firstName}</Text>
-            <Text style={styles.welcomeSub}>Your bookings, service history, and vehicles.</Text>
+            <Text style={styles.hello}>Hi, {firstName}</Text>
+            <Text style={styles.welcomeSub}>
+              {activeRepair ? 'Here’s where your vehicle stands.' : 'Book service or check on your vehicles.'}
+            </Text>
           </View>
           {liveWithShop ? (
             <View style={styles.livePill}>
@@ -56,7 +83,123 @@ export default function HomeScreen() {
         </View>
       </FadeIn>
 
-      <FadeIn delay={60}>
+      <FadeIn delay={40}>
+        {activeRepair ? (
+          <Card compact style={styles.statusHeroCard}>
+            <View style={styles.serviceTop}>
+              <StatusBadge status={activeRepair.status} />
+              <Text style={styles.meta}>
+                RO #{activeRepair.number}
+                {activeRepair.bayName ? ` · ${activeRepair.bayName}` : ''}
+              </Text>
+            </View>
+            <Text style={styles.serviceTitle} numberOfLines={2}>
+              {activeRepair.serviceSummary}
+            </Text>
+            {selectedVehicle ? (
+              <Text style={styles.muted} numberOfLines={1}>
+                {vehicleLabel(selectedVehicle)} · {formatVehicleIdentity(selectedVehicle)}
+              </Text>
+            ) : null}
+            {pauseLabel ? <Text style={styles.pauseText}>{pauseLabel}</Text> : null}
+            {activeRepair.etaAt ? (
+              <Text style={styles.muted}>ETA {formatDateTime(activeRepair.etaAt)}</Text>
+            ) : null}
+            <CompactProgress status={activeRepair.status} />
+
+            {needsEstimateDecision ? (
+              <Pressable
+                onPress={() => router.push(`/(app)/repair/${activeRepair.id}`)}
+                style={styles.bannerWarn}>
+                <Icon name="alert" size={18} color={colors.warning} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.bannerTitle}>Action needed — approve estimate</Text>
+                  <Text style={styles.bannerBody}>Open the repair to review and sign.</Text>
+                </View>
+                <Icon name="chevronRight" size={18} color={colors.textDim} />
+              </Pressable>
+            ) : null}
+
+            {payBeforePickup ? (
+              <Pressable onPress={() => router.push('/(app)/payments')} style={styles.bannerPay}>
+                <Icon name="card" size={18} color={colors.primaryDeep} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.bannerTitle}>Pay before pickup</Text>
+                  <Text style={styles.bannerBody}>{formatMoney(balance)} due on this visit.</Text>
+                </View>
+                <Icon name="chevronRight" size={18} color={colors.textDim} />
+              </Pressable>
+            ) : null}
+
+            {pendingEstimates.map((item) => (
+              <EstimateDecisionBox key={item.id} status={item.estimate.status} variant="found_problem" />
+            ))}
+            {hasMainEstimate ? <EstimateDecisionBox status={activeRepair.estimate!.status} /> : null}
+
+            <View style={styles.actionRow}>
+              <Button
+                label="Details"
+                compact
+                style={styles.actionBtn}
+                onPress={() => router.push(`/(app)/repair/${activeRepair.id}`)}
+              />
+              <Button
+                label="Message shop"
+                variant="ghost"
+                compact
+                style={styles.actionBtn}
+                onPress={() => router.push('/(app)/messages')}
+              />
+            </View>
+          </Card>
+        ) : (
+          <Card compact tone="quiet" style={styles.listCard}>
+            <View style={styles.emptyService}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>No active service</Text>
+                <Text style={styles.muted}>You’re all clear — book when you’re ready.</Text>
+              </View>
+              <Button
+                label="Book"
+                compact
+                style={styles.inlineBtn}
+                onPress={() => router.push('/(app)/(tabs)/book')}
+              />
+            </View>
+          </Card>
+        )}
+      </FadeIn>
+
+      <FadeIn delay={90}>
+        <View style={styles.quickRow}>
+          <QuickAction
+            icon="call"
+            label="Call"
+            onPress={() => Linking.openURL(`tel:${SHOP_INFO.phoneTel}`)}
+          />
+          <QuickAction
+            icon="chat"
+            label="Text"
+            onPress={() => Linking.openURL(`sms:${SHOP_INFO.phoneTel}`)}
+          />
+          <QuickAction
+            icon="navigate"
+            label="Directions"
+            onPress={() =>
+              Linking.openURL(
+                `https://maps.apple.com/?q=${encodeURIComponent(SHOP_INFO.mapsQuery)}`,
+              )
+            }
+          />
+          <QuickAction
+            icon="book"
+            label="Book"
+            onPress={() => router.push('/(app)/(tabs)/book')}
+          />
+        </View>
+      </FadeIn>
+
+      <FadeIn delay={130}>
         {selectedVehicle ? (
           <Card
             compact
@@ -97,99 +240,26 @@ export default function HomeScreen() {
         )}
       </FadeIn>
 
-      <FadeIn delay={110}>
-        <SectionHeader title="Current service" />
-        {activeRepair ? (
-          <Card compact style={styles.listCard}>
-            <View style={styles.serviceTop}>
-              <StatusBadge status={activeRepair.status} />
-              <Text style={styles.meta}>
-                RO #{activeRepair.number}
-                {activeRepair.bayName ? ` · ${activeRepair.bayName}` : ''}
-              </Text>
-            </View>
-            <Text style={styles.serviceTitle} numberOfLines={2}>
-              {activeRepair.serviceSummary}
-            </Text>
-            <CompactProgress status={activeRepair.status} />
-
-            {pendingEstimates.map((item) => (
-              <EstimateDecisionBox key={item.id} status={item.estimate.status} variant="found_problem" />
-            ))}
-            {hasMainEstimate ? <EstimateDecisionBox status={activeRepair.estimate!.status} /> : null}
-
-            <View style={styles.actionRow}>
-              <Button
-                label="Details"
-                compact
-                style={styles.actionBtn}
-                onPress={() => router.push(`/(app)/repair/${activeRepair.id}`)}
-              />
-              <Button
-                label="Message"
-                variant="ghost"
-                compact
-                style={styles.actionBtn}
-                onPress={() => router.push('/(app)/messages')}
-              />
-            </View>
-          </Card>
-        ) : (
-          <Card compact tone="quiet" style={styles.listCard}>
-            <View style={styles.emptyService}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>No active service</Text>
-              </View>
-              <Button
-                label="Book"
-                compact
-                style={styles.inlineBtn}
-                onPress={() => router.push('/(app)/(tabs)/book')}
-              />
-            </View>
-          </Card>
-        )}
-      </FadeIn>
-
-      <FadeIn delay={160}>
-        <SectionHeader title="Payment" />
+      <FadeIn delay={170}>
         <Card compact onPress={() => router.push('/(app)/payments')} style={styles.listCard}>
           <View style={styles.vehicleRow}>
             <View style={styles.payIcon}>
-              <Icon name="card" size={18} color={colors.primaryDeep} tiled />
+              <Icon name="card" size={18} color={colors.primaryDeep} />
             </View>
             <View style={styles.vehicleCopy}>
-              <Text style={styles.rowTitle} numberOfLines={1}>
-                {card ? paymentMethodLabel(card) : 'Add a payment method'}
-              </Text>
-              {due.length && activeRepair ? (
-                <Text style={styles.muted} numberOfLines={1}>
-                  {formatMoney(dueTotal(due))} due · RO #{activeRepair.number}
+              <Text style={styles.rowTitle}>Payment</Text>
+              {balance > 0 && activeRepair ? (
+                <Text style={styles.muted}>
+                  {formatMoney(balance)} due · RO #{activeRepair.number}
                 </Text>
-              ) : null}
+              ) : (
+                <Text style={styles.muted}>Cards and receipts</Text>
+              )}
             </View>
             <Icon name="chevronRight" size={18} color={colors.textDim} />
           </View>
         </Card>
       </FadeIn>
-
-      <FadeIn delay={200}>
-        <Card compact onPress={() => router.push('/(app)/account')} style={styles.listCard}>
-          <View style={styles.vehicleRow}>
-            <View style={styles.payIcon}>
-              <Icon name="person" size={18} color={colors.primaryDeep} />
-            </View>
-            <View style={styles.vehicleCopy}>
-              <Text style={styles.rowTitle}>Account</Text>
-            </View>
-            <Icon name="chevronRight" size={18} color={colors.textDim} />
-          </View>
-        </Card>
-      </FadeIn>
-
-      <Pressable onPress={signOut} style={styles.signOut} hitSlop={8}>
-        <Text style={styles.signOutText}>Sign out</Text>
-      </Pressable>
     </Screen>
   );
 }
@@ -239,6 +309,10 @@ const styles = StyleSheet.create({
   },
   listCard: {
     borderRadius: radius.md,
+  },
+  statusHeroCard: {
+    borderRadius: radius.md,
+    gap: 10,
   },
   vehicleRow: {
     flexDirection: 'row',
@@ -291,10 +365,15 @@ const styles = StyleSheet.create({
   },
   serviceTitle: {
     color: colors.text,
-    fontSize: 17,
+    fontSize: 18,
     fontFamily: fonts.displayMedium,
     letterSpacing: -0.3,
-    lineHeight: 22,
+    lineHeight: 24,
+  },
+  pauseText: {
+    color: colors.warning,
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
   },
   progress: {
     flexDirection: 'row',
@@ -309,6 +388,37 @@ const styles = StyleSheet.create({
   },
   progressSegOn: {
     backgroundColor: colors.primary,
+  },
+  bannerWarn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.warningMuted,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.warning,
+    padding: 12,
+  },
+  bannerPay: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.primaryMuted,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    padding: 12,
+  },
+  bannerTitle: {
+    color: colors.text,
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+  },
+  bannerBody: {
+    color: colors.textMuted,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    marginTop: 2,
   },
   actionRow: {
     flexDirection: 'row',
@@ -329,6 +439,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  quickRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: spacing.md,
+  },
+  quickAction: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 10,
+  },
+  quickIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickLabel: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontFamily: fonts.bodyMedium,
+  },
   payIcon: {
     width: 40,
     height: 40,
@@ -336,15 +470,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryMuted,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  signOut: {
-    alignItems: 'center',
-    marginTop: 24,
-    marginBottom: 8,
-  },
-  signOutText: {
-    color: colors.textDim,
-    fontSize: 13,
-    fontFamily: fonts.bodyMedium,
   },
 });

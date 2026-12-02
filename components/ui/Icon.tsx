@@ -21,7 +21,11 @@ export type AppIconName =
   | 'edit'
   | 'shield'
   | 'image'
-  | 'person';
+  | 'person'
+  | 'call'
+  | 'chat'
+  | 'navigate'
+  | 'mail';
 
 const OUTLINE: Record<AppIconName, keyof typeof Ionicons.glyphMap> = {
   home: 'home-outline',
@@ -43,6 +47,10 @@ const OUTLINE: Record<AppIconName, keyof typeof Ionicons.glyphMap> = {
   shield: 'shield-checkmark-outline',
   image: 'image-outline',
   person: 'person-outline',
+  call: 'call-outline',
+  chat: 'chatbubble-ellipses-outline',
+  navigate: 'navigate-outline',
+  mail: 'mail-outline',
 };
 
 const FILLED: Record<AppIconName, keyof typeof Ionicons.glyphMap> = {
@@ -65,6 +73,10 @@ const FILLED: Record<AppIconName, keyof typeof Ionicons.glyphMap> = {
   shield: 'shield-checkmark',
   image: 'image',
   person: 'person',
+  call: 'call',
+  chat: 'chatbubble-ellipses',
+  navigate: 'navigate',
+  mail: 'mail',
 };
 
 type Props = {

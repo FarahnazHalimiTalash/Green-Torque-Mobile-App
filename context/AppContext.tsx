@@ -17,6 +17,7 @@ import {
   shopUpdateVehicle,
   shopCancelAppointment,
   shopCustomerLogin,
+  shopDeleteCustomer,
   shopDemoLogin,
   shopHealth,
   shopMarkNotification,
@@ -68,6 +69,7 @@ type BookInput = {
   notes: string;
   photoUris: string[];
   videoUris: string[];
+  visitMode?: 'drop_off' | 'wait';
 };
 
 type AppContextValue = {
@@ -98,7 +100,9 @@ type AppContextValue = {
     status: Extract<EstimateStatus, 'approved' | 'declined'>,
     estimateId?: string,
     signatureFullName?: string,
+    lineDecisions?: Array<{ lineId: string; decision: 'approved' | 'declined' }>,
   ) => Promise<void>;
+  deleteAccount: () => Promise<void>;
   sendMessage: (body: string) => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
@@ -448,6 +452,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         photoUris: input.photoUris,
         videoUris: input.videoUris,
         createdAt: new Date().toISOString(),
+        visitMode: input.visitMode ?? 'drop_off',
       };
       await updateAccount((current) => ({
         ...current,
@@ -559,6 +564,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       status: Extract<EstimateStatus, 'approved' | 'declined'>,
       estimateId?: string,
       signatureFullName?: string,
+      lineDecisions?: Array<{ lineId: string; decision: 'approved' | 'declined' }>,
     ) => {
       if (liveWithShop && apiCustomerId) {
         const next = await shopRespondEstimate(
@@ -567,6 +573,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           status,
           estimateId,
           signatureFullName,
+          lineDecisions,
         );
         if (next) setApiAccount(next);
         return;
@@ -590,15 +597,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
               signedAt: respondedAt,
               termsVersion: ESTIMATE_CONSENT_VERSION,
             };
+            const applyLines = <T extends { lines: Array<{ id: string; amount: number; customerDecision?: 'approved' | 'declined' | 'pending' }> }>(
+              estimate: T,
+            ): T => {
+              if (!lineDecisions?.length) return estimate;
+              const lines = estimate.lines.map((line) => {
+                const hit = lineDecisions.find((item) => item.lineId === line.id);
+                return hit ? { ...line, customerDecision: hit.decision } : { ...line, customerDecision: 'approved' as const };
+              });
+              const amount = lines
+                .filter((line) => line.customerDecision === 'approved')
+                .reduce((sum, line) => sum + line.amount, 0);
+              return { ...estimate, lines, amount };
+            };
             return {
               ...order,
+              pauseReason: null,
               estimate:
                 order.estimate && (!estimateId || order.estimate.id === estimateId)
-                  ? { ...order.estimate, status, respondedAt, consent }
+                  ? { ...applyLines(order.estimate), status, respondedAt, consent }
                   : order.estimate,
               foundProblems: (order.foundProblems ?? []).map((item) =>
                 estimateId && item.estimate.id === estimateId
-                  ? { ...item, estimate: { ...item.estimate, status, respondedAt, consent } }
+                  ? { ...item, estimate: { ...applyLines(item.estimate), status, respondedAt, consent } }
                   : item,
               ),
             };
@@ -667,6 +688,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [account?.profile.fullName, apiCustomerId, liveWithShop, updateAccount],
   );
+
+  const deleteAccount = useCallback(async () => {
+    if (liveWithShop && apiCustomerId) {
+      await shopDeleteCustomer(apiCustomerId);
+      setApiAccount(null);
+      setApiCustomerId(null);
+      await AsyncStorage.removeItem(API_SESSION_KEY);
+      const latest = await loadStore();
+      await persist({ ...latest, currentEmail: null });
+      return;
+    }
+    const email = store.currentEmail;
+    if (!email) return;
+    const latest = await loadStore();
+    const accounts = { ...latest.accounts };
+    delete accounts[email];
+    await persist({ currentEmail: null, accounts });
+  }, [apiCustomerId, liveWithShop, persist, store.currentEmail]);
 
   const savePaymentMethod = useCallback(
     async (input: {
@@ -901,6 +940,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       bookAppointment,
       cancelAppointment,
       respondToEstimate,
+      deleteAccount,
       sendMessage,
       markNotificationRead,
       markAllNotificationsRead,
@@ -920,6 +960,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       bookAppointment,
       updateVehicle,
       cancelAppointment,
+      deleteAccount,
       liveWithShop,
       markAllNotificationsRead,
       markNotificationRead,

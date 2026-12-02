@@ -2,6 +2,12 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EstimateConsentForm } from '@/components/ui/EstimateConsentForm';
 import { EstimateDecisionBox } from '@/components/ui/EstimateDecisionBox';
+import {
+  approvedEstimateTotal,
+  EstimateLineDecisions,
+  type LineDecisionMap,
+} from '@/components/ui/EstimateLineDecisions';
+import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
 import { Screen } from '@/components/ui/Screen';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -10,12 +16,18 @@ import { WorkVideo } from '@/components/ui/WorkVideo';
 import { colors, fonts, radius } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { dueChargesForOrder, dueTotal } from '@/lib/billing';
-import { formatDateTime, formatMoney } from '@/lib/format';
+import { formatDateTime, formatMoney, pauseReasonCopy } from '@/lib/format';
 import { shopMediaUrl } from '@/lib/shop-api';
-import { Icon } from '@/components/ui/Icon';
+import type { Estimate } from '@/types';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Image, StyleSheet, Text, View } from 'react-native';
+
+function initialDecisions(estimate: Estimate): LineDecisionMap {
+  return Object.fromEntries(
+    estimate.lines.map((line) => [line.id, line.customerDecision === 'declined' ? 'declined' : 'approved']),
+  ) as LineDecisionMap;
+}
 
 export default function RepairDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,7 +42,14 @@ export default function RepairDetailScreen() {
   const [pickupNote, setPickupNote] = useState('');
   const [pickupSignature, setPickupSignature] = useState('');
   const [submittingPickup, setSubmittingPickup] = useState(false);
+  const [mainLineDecisions, setMainLineDecisions] = useState<LineDecisionMap>({});
+  const [problemLineDecisions, setProblemLineDecisions] = useState<Record<string, LineDecisionMap>>({});
   const order = repairOrders.find((item) => item.id === id);
+
+  const seededMain = useMemo(() => {
+    if (!order?.estimate) return {};
+    return initialDecisions(order.estimate);
+  }, [order?.estimate]);
 
   if (!order) {
     return (
@@ -43,14 +62,21 @@ export default function RepairDetailScreen() {
   const repairOrderId = order.id;
   const closed = order.status === 'picked_up' || order.status === 'cancelled';
   const acknowledgment = order.pickupAcknowledgment;
+  const due = dueChargesForOrder(order, payments);
+  const balance = dueTotal(due);
+  const payGate = order.paymentRequiredBeforePickup !== false && balance > 0;
   const needsPickupSign =
-    !acknowledgment && (order.status === 'ready' || order.status === 'picked_up');
+    !acknowledgment &&
+    (order.status === 'ready' || order.status === 'picked_up' || order.status === 'invoiced') &&
+    !payGate;
   const visibleNotes = order.notes.filter((note) => note.visibleToCustomer);
   const visibleMedia = order.media.filter((item) => item.visibleToCustomer);
   const estimate = order.estimate;
   const diagnosis = order.diagnosisCharge;
-  const due = dueChargesForOrder(order, payments);
   const paid = payments.filter((item) => item.repairOrderId === order.id);
+  const pauseLabel = order.pauseReason ? pauseReasonCopy[order.pauseReason] : null;
+  const mainDecisions =
+    Object.keys(mainLineDecisions).length > 0 ? mainLineDecisions : seededMain;
 
   async function submitPickup() {
     setSubmittingPickup(true);
@@ -73,9 +99,9 @@ export default function RepairDetailScreen() {
         {order.serviceSummary}
         {order.bayName ? ` · ${order.bayName}` : ''}
       </Text>
-      {closed ? (
-        <Text style={styles.meta}>View only</Text>
-      ) : null}
+      {pauseLabel ? <Text style={styles.pause}>{pauseLabel}</Text> : null}
+      {order.etaAt ? <Text style={styles.meta}>ETA {formatDateTime(order.etaAt)}</Text> : null}
+      {closed ? <Text style={styles.meta}>View only</Text> : null}
 
       <Card>
         <Text style={styles.label}>Status</Text>
@@ -98,6 +124,9 @@ export default function RepairDetailScreen() {
               Paid {formatMoney(item.amount)} · {item.methodBrand} •••• {item.methodLast4}
             </Text>
           ))}
+          {payGate ? (
+            <Text style={styles.pause}>Pay {formatMoney(balance)} before pickup.</Text>
+          ) : null}
           {due.length ? (
             <Button
               label={
@@ -125,20 +154,36 @@ export default function RepairDetailScreen() {
       {estimate ? (
         <Card>
           <Text style={styles.label}>Further service estimate</Text>
-          <Text style={styles.amount}>{formatMoney(estimate.amount)}</Text>
-          {estimate.lines.map((line) => (
-            <Text key={line.id} style={styles.meta}>
-              {line.name} · {formatMoney(line.amount)}
-            </Text>
-          ))}
+          <Text style={styles.amount}>
+            {formatMoney(
+              estimate.status === 'sent'
+                ? approvedEstimateTotal(estimate.lines, mainDecisions)
+                : estimate.amount,
+            )}
+          </Text>
+          <EstimateLineDecisions
+            lines={estimate.lines}
+            decisions={mainDecisions}
+            onChange={setMainLineDecisions}
+            editable={!closed && estimate.status === 'sent'}
+          />
           <EstimateDecisionBox status={estimate.status} />
           {!closed && estimate.status === 'sent' ? (
             <EstimateConsentForm
               accountFullName={profile?.fullName}
-              approveLabel="Sign and approve further service"
+              approveLabel="Sign and approve selected work"
               declineLabel="Decline estimate"
               onApprove={(signatureFullName) =>
-                respondToEstimate(order.id, 'approved', estimate.id, signatureFullName)
+                respondToEstimate(
+                  order.id,
+                  'approved',
+                  estimate.id,
+                  signatureFullName,
+                  estimate.lines.map((line) => ({
+                    lineId: line.id,
+                    decision: mainDecisions[line.id] ?? 'approved',
+                  })),
+                )
               }
               onDecline={() => respondToEstimate(order.id, 'declined', estimate.id)}
             />
@@ -156,43 +201,65 @@ export default function RepairDetailScreen() {
         </Card>
       ) : null}
 
-      {(order.foundProblems ?? []).map((problem) => (
-        <Card key={problem.id}>
-          <View style={styles.row}>
-            <Icon name="alert" size={20} color={colors.warning} />
-            <Text style={styles.label}>New problem found</Text>
-          </View>
-          <Text style={styles.body}>{problem.summary}</Text>
-          <Text style={styles.amount}>{formatMoney(problem.estimate.amount)}</Text>
-          {problem.estimate.lines.map((line) => (
-            <Text key={line.id} style={styles.meta}>
-              {line.name} · {formatMoney(line.amount)}
-            </Text>
-          ))}
-          <EstimateDecisionBox status={problem.estimate.status} variant="found_problem" />
-          {!closed && problem.estimate.status === 'sent' ? (
-            <EstimateConsentForm
-              accountFullName={profile?.fullName}
-              approveLabel="Sign and approve extra repair"
-              declineLabel="Decline extra repair"
-              onApprove={(signatureFullName) =>
-                respondToEstimate(order.id, 'approved', problem.estimate.id, signatureFullName)
-              }
-              onDecline={() => respondToEstimate(order.id, 'declined', problem.estimate.id)}
-            />
-          ) : null}
-          {problem.estimate.status === 'approved' && problem.estimate.consent ? (
-            <View style={styles.consentRecord}>
-              <Text style={styles.label}>Signed work authorization</Text>
-              <Text style={styles.signature}>{problem.estimate.consent.signatureFullName}</Text>
-              <Text style={styles.meta}>
-                Authorized {formatDateTime(problem.estimate.consent.signedAt)} · Terms{' '}
-                {problem.estimate.consent.termsVersion} · Locked
-              </Text>
+      {(order.foundProblems ?? []).map((problem) => {
+        const decisions =
+          problemLineDecisions[problem.id] ?? initialDecisions(problem.estimate);
+        return (
+          <Card key={problem.id}>
+            <View style={styles.row}>
+              <Icon name="alert" size={20} color={colors.warning} />
+              <Text style={styles.label}>New problem found</Text>
             </View>
-          ) : null}
-        </Card>
-      ))}
+            <Text style={styles.body}>{problem.summary}</Text>
+            <Text style={styles.amount}>
+              {formatMoney(
+                problem.estimate.status === 'sent'
+                  ? approvedEstimateTotal(problem.estimate.lines, decisions)
+                  : problem.estimate.amount,
+              )}
+            </Text>
+            <EstimateLineDecisions
+              lines={problem.estimate.lines}
+              decisions={decisions}
+              onChange={(next) =>
+                setProblemLineDecisions((current) => ({ ...current, [problem.id]: next }))
+              }
+              editable={!closed && problem.estimate.status === 'sent'}
+            />
+            <EstimateDecisionBox status={problem.estimate.status} variant="found_problem" />
+            {!closed && problem.estimate.status === 'sent' ? (
+              <EstimateConsentForm
+                accountFullName={profile?.fullName}
+                approveLabel="Sign and approve selected work"
+                declineLabel="Decline extra repair"
+                onApprove={(signatureFullName) =>
+                  respondToEstimate(
+                    order.id,
+                    'approved',
+                    problem.estimate.id,
+                    signatureFullName,
+                    problem.estimate.lines.map((line) => ({
+                      lineId: line.id,
+                      decision: decisions[line.id] ?? 'approved',
+                    })),
+                  )
+                }
+                onDecline={() => respondToEstimate(order.id, 'declined', problem.estimate.id)}
+              />
+            ) : null}
+            {problem.estimate.status === 'approved' && problem.estimate.consent ? (
+              <View style={styles.consentRecord}>
+                <Text style={styles.label}>Signed work authorization</Text>
+                <Text style={styles.signature}>{problem.estimate.consent.signatureFullName}</Text>
+                <Text style={styles.meta}>
+                  Authorized {formatDateTime(problem.estimate.consent.signedAt)} · Terms{' '}
+                  {problem.estimate.consent.termsVersion} · Locked
+                </Text>
+              </View>
+            ) : null}
+          </Card>
+        );
+      })}
 
       {visibleNotes.length ? (
         <Card>
@@ -203,6 +270,16 @@ export default function RepairDetailScreen() {
               <Text style={styles.meta}>{formatDateTime(note.createdAt)}</Text>
             </View>
           ))}
+        </Card>
+      ) : null}
+
+      {payGate && (order.status === 'ready' || order.status === 'invoiced') ? (
+        <Card>
+          <Text style={styles.label}>Pickup locked</Text>
+          <Text style={styles.body}>
+            Pay the open balance before you can sign for pickup.
+          </Text>
+          <Button label="Go to payment" onPress={() => router.push('/(app)/payments')} />
         </Card>
       ) : null}
 
@@ -284,7 +361,9 @@ export default function RepairDetailScreen() {
       ) : (
         <Card>
           <Text style={styles.label}>Work photos & videos</Text>
-          <Text style={styles.body}>The shop will post photos and videos here when they record the work on your vehicle.</Text>
+          <Text style={styles.body}>
+            The shop will post photos and videos here when they record the work on your vehicle.
+          </Text>
         </Card>
       )}
 
@@ -308,6 +387,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     fontFamily: fonts.body,
+  },
+  pause: {
+    color: colors.warning,
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+    marginTop: 4,
   },
   label: {
     color: colors.primaryDark,

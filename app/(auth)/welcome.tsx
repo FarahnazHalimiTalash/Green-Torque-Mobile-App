@@ -1,13 +1,17 @@
 import { Button } from '@/components/ui/Button';
 import { FadeIn } from '@/components/ui/FadeIn';
+import { Icon } from '@/components/ui/Icon';
 import { Logo } from '@/components/ui/Logo';
 import { Screen } from '@/components/ui/Screen';
+import { SHOP_INFO } from '@/constants/shop-info';
 import { colors, fonts, radius, shadow, spacing } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+
+const showDemo = __DEV__;
 
 export default function WelcomeScreen() {
   const { signInDemo } = useApp();
@@ -36,10 +40,42 @@ export default function WelcomeScreen() {
             style={styles.glow}
           />
           <Logo height={96} width={340} />
+          <Text style={styles.shopName}>{SHOP_INFO.name}</Text>
         </View>
       </FadeIn>
 
-      <FadeIn delay={140} style={styles.actions}>
+      <FadeIn delay={100}>
+        <View style={styles.shopCard}>
+          <Pressable
+            style={styles.shopRow}
+            onPress={() => Linking.openURL(`tel:${SHOP_INFO.phoneTel}`)}
+            accessibilityRole="button">
+            <Icon name="call" size={18} color={colors.primaryDeep} />
+            <Text style={styles.shopValue}>{SHOP_INFO.phone}</Text>
+          </Pressable>
+          <Pressable
+            style={styles.shopRow}
+            onPress={() =>
+              Linking.openURL(
+                `https://maps.apple.com/?q=${encodeURIComponent(SHOP_INFO.mapsQuery)}`,
+              )
+            }
+            accessibilityRole="button">
+            <Icon name="navigate" size={18} color={colors.primaryDeep} />
+            <Text style={styles.shopValue}>{SHOP_INFO.address}</Text>
+          </Pressable>
+          <View style={styles.hoursBlock}>
+            {SHOP_INFO.hours.map((row) => (
+              <View key={row.label} style={styles.hoursRow}>
+                <Text style={styles.hoursLabel}>{row.label}</Text>
+                <Text style={styles.hoursValue}>{row.value}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      </FadeIn>
+
+      <FadeIn delay={160} style={styles.actions}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Button label="Sign in" onPress={() => router.push('/(auth)/login')} />
         <Button
@@ -47,12 +83,14 @@ export default function WelcomeScreen() {
           variant="secondary"
           onPress={() => router.push('/(auth)/signup')}
         />
-        <Button
-          label="Continue as Farahnaz (demo)"
-          variant="ghost"
-          loading={loading}
-          onPress={onDemo}
-        />
+        {showDemo ? (
+          <Button
+            label="Continue as Farahnaz (demo)"
+            variant="ghost"
+            loading={loading}
+            onPress={onDemo}
+          />
+        ) : null}
       </FadeIn>
     </Screen>
   );
@@ -67,8 +105,8 @@ const styles = StyleSheet.create({
   },
   hero: {
     alignItems: 'center',
-    paddingTop: 48,
-    paddingBottom: 32,
+    paddingTop: 36,
+    paddingBottom: 16,
   },
   glow: {
     position: 'absolute',
@@ -76,6 +114,52 @@ const styles = StyleSheet.create({
     width: 300,
     height: 300,
     borderRadius: 150,
+  },
+  shopName: {
+    marginTop: 12,
+    color: colors.textMuted,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  shopCard: {
+    gap: 12,
+    paddingHorizontal: 4,
+    marginBottom: spacing.md,
+  },
+  shopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  shopValue: {
+    flex: 1,
+    color: colors.text,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  hoursBlock: {
+    marginTop: 4,
+    gap: 4,
+  },
+  hoursRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  hoursLabel: {
+    color: colors.textDim,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 13,
+    width: 72,
+  },
+  hoursValue: {
+    color: colors.textMuted,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    flex: 1,
+    textAlign: 'right',
   },
   actions: {
     gap: 12,

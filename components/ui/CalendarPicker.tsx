@@ -1,6 +1,6 @@
 import { Select } from '@/components/ui/Select';
 import { colors, radius } from '@/constants/theme';
-import { DROP_OFF_HOURS, isDropOffTaken } from '@/lib/drop-off';
+import { DROP_OFF_HOURS, isDropOffTaken, slotSpotsLeft } from '@/lib/drop-off';
 import { Icon } from '@/components/ui/Icon';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -90,8 +90,9 @@ export function CalendarPicker({ value, onChange, bookedAt = [] }: Props) {
   const monthLabel = visibleMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' });
   const timeOptions = DROP_OFF_HOURS.map((hour) => {
     const taken = highlight ? isDropOffTaken(bookedAt, highlight, hour) : false;
+    const left = highlight ? slotSpotsLeft(bookedAt, highlight, hour) : 0;
     return {
-      label: formatHour(hour),
+      label: taken ? `${formatHour(hour)} · full` : `${formatHour(hour)} · ${left} left`,
       value: String(hour),
       disabled: taken,
     };

@@ -39,12 +39,25 @@ export const repairStatusCopy: Record<RepairStatus, string> = {
   ready: "Ready for pickup",
   picked_up: "Picked up",
   cancelled: "Cancelled",
+  awaiting_approval: "Awaiting approval",
+  waiting_on_parts: "Waiting on parts",
+  quality_check: "Quality check",
+  invoiced: "Invoiced",
 };
 
 export const repairTimeline: RepairStatus[] = [
   "checked_in",
   "diagnosis",
+  "awaiting_approval",
+  "waiting_on_parts",
   "in_progress",
+  "quality_check",
   "inspection",
   "ready",
+  "invoiced",
 ];
+
+export const pauseReasonCopy: Record<"waiting_on_parts" | "waiting_on_approval", string> = {
+  waiting_on_parts: "Paused — waiting on parts",
+  waiting_on_approval: "Paused — waiting on approval",
+};

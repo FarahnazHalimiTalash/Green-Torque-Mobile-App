@@ -145,6 +145,7 @@ export async function shopBookAppointment(
     notes: string;
     photoUris: string[];
     videoUris: string[];
+    visitMode?: 'drop_off' | 'wait';
   },
 ) {
   return shopAction({
@@ -166,10 +167,18 @@ export async function shopRespondEstimate(
   status: Extract<EstimateStatus, 'approved' | 'declined'>,
   estimateId?: string,
   signatureFullName?: string,
+  lineDecisions?: Array<{ lineId: string; decision: 'approved' | 'declined' }>,
 ) {
   return shopAction({
     type: 'respond_estimate',
-    payload: { repairOrderId, customerId, status, estimateId, signatureFullName },
+    payload: { repairOrderId, customerId, status, estimateId, signatureFullName, lineDecisions },
+  });
+}
+
+export async function shopDeleteCustomer(customerId: string) {
+  return shopAction({
+    type: 'delete_customer',
+    payload: { customerId },
   });
 }
 

@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -7,23 +8,50 @@ import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { shopMediaUrl } from '@/lib/shop-api';
 import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+
+const PREFS_KEY = 'green-torque.notification-prefs.v1';
+
+type Prefs = {
+  statusUpdates: boolean;
+  estimates: boolean;
+  reminders: boolean;
+};
+
+const defaultPrefs: Prefs = {
+  statusUpdates: true,
+  estimates: true,
+  reminders: true,
+};
 
 export default function AccountScreen() {
-  const { profile, updateProfile, signOut } = useApp();
+  const { profile, updateProfile, signOut, deleteAccount } = useApp();
   const [fullName, setFullName] = useState(profile?.fullName ?? '');
   const [phone, setPhone] = useState(profile?.phone ?? '');
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatarUrl);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [prefs, setPrefs] = useState<Prefs>(defaultPrefs);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    setFullName(profile?.fullName ?? '');
-    setPhone(profile?.phone ?? '');
-    setAvatarUrl(profile?.avatarUrl);
-  }, [profile?.avatarUrl, profile?.fullName, profile?.phone]);
+    void AsyncStorage.getItem(PREFS_KEY).then((raw) => {
+      if (!raw) return;
+      try {
+        setPrefs({ ...defaultPrefs, ...(JSON.parse(raw) as Prefs) });
+      } catch {
+        // ignore bad prefs
+      }
+    });
+  }, []);
+
+  async function savePrefs(next: Prefs) {
+    setPrefs(next);
+    await AsyncStorage.setItem(PREFS_KEY, JSON.stringify(next));
+  }
 
   async function pickPhoto() {
     setError('');
@@ -56,6 +84,34 @@ export default function AccountScreen() {
     } finally {
       setSaving(false);
     }
+  }
+
+  function confirmDelete() {
+    Alert.alert(
+      'Delete account?',
+      'This removes your profile from this shop app. Open repairs must be finished first.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              setDeleting(true);
+              setError('');
+              try {
+                await deleteAccount();
+                router.replace('/(auth)/welcome');
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Could not delete account.');
+              } finally {
+                setDeleting(false);
+              }
+            })();
+          },
+        },
+      ],
+    );
   }
 
   const preview = avatarUrl ? shopMediaUrl(avatarUrl) || avatarUrl : undefined;
@@ -113,11 +169,38 @@ export default function AccountScreen() {
         </View>
       </Card>
 
+      <Card compact style={styles.card}>
+        <Text style={styles.sectionTitle}>Notifications</Text>
+        {(
+          [
+            ['statusUpdates', 'Repair status updates'],
+            ['estimates', 'Estimate decisions'],
+            ['reminders', 'Maintenance reminders'],
+          ] as const
+        ).map(([key, label]) => (
+          <View key={key} style={styles.prefRow}>
+            <Text style={styles.prefLabel}>{label}</Text>
+            <Switch
+              value={prefs[key]}
+              onValueChange={(value) => void savePrefs({ ...prefs, [key]: value })}
+              trackColor={{ true: colors.primary, false: colors.border }}
+            />
+          </View>
+        ))}
+      </Card>
+
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {saved ? <Text style={styles.success}>Account saved.</Text> : null}
 
       <Button label={saving ? 'Saving…' : 'Save account'} loading={saving} onPress={onSave} />
       <Button label="Sign out" variant="ghost" onPress={signOut} style={{ marginTop: 10 }} />
+      <Button
+        label={deleting ? 'Deleting…' : 'Delete account'}
+        variant="ghost"
+        loading={deleting}
+        onPress={confirmDelete}
+        style={{ marginTop: 4 }}
+      />
     </Screen>
   );
 }
@@ -190,6 +273,25 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontFamily: fonts.bodyMedium,
     fontSize: 15,
+  },
+  sectionTitle: {
+    color: colors.text,
+    fontFamily: fonts.displayMedium,
+    fontSize: 16,
+    marginBottom: 8,
+  },
+  prefRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+  },
+  prefLabel: {
+    color: colors.text,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    flex: 1,
+    paddingRight: 12,
   },
   error: {
     color: colors.danger,

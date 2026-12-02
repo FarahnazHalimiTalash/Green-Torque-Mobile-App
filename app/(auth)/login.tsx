@@ -55,6 +55,15 @@ export default function LoginScreen() {
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <Button label="Sign in" onPress={onSubmit} loading={loading} />
+          <Pressable
+            onPress={() =>
+              setError(
+                'Password reset is not online yet. Call or text the shop and an advisor will help you reset access.',
+              )
+            }
+            hitSlop={8}>
+            <Text style={styles.reset}>Forgot password?</Text>
+          </Pressable>
         </View>
       </FadeIn>
     </Screen>
@@ -74,5 +83,11 @@ const styles = StyleSheet.create({
   error: {
     color: colors.danger,
     fontFamily: fonts.bodyMedium,
+  },
+  reset: {
+    color: colors.primaryDeep,
+    fontFamily: fonts.bodyMedium,
+    textAlign: 'center',
+    marginTop: 4,
   },
 });

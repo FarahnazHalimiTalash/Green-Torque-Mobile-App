@@ -34,6 +34,10 @@ export default function RepairOrderPage() {
   const [problemSummary, setProblemSummary] = useState("");
   const [problemLine, setProblemLine] = useState("");
   const [problemAmount, setProblemAmount] = useState("");
+  const [flagSummary, setFlagSummary] = useState("");
+  const [flagLine, setFlagLine] = useState("");
+  const [flagAmount, setFlagAmount] = useState("");
+  const [etaAt, setEtaAt] = useState("");
   const [correctionSummary, setCorrectionSummary] = useState("");
   const [correctionStatus, setCorrectionStatus] = useState<RepairStatus | "">("");
   const [correctionReason, setCorrectionReason] = useState("");
@@ -315,6 +319,58 @@ export default function RepairOrderPage() {
       {subAdmin ? (
         <>
           {mediaCard}
+          {!closed ? (
+            <Card>
+              <h2 className="mb-4 font-bold">Flag a problem</h2>
+              <form
+                className="grid gap-3"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  await run({
+                    type: "flag_problem",
+                    payload: {
+                      repairOrderId: order.id,
+                      summary: flagSummary,
+                      lineName: flagLine,
+                      amount: flagAmount ? Number(flagAmount) : undefined,
+                    },
+                  });
+                  setFlagSummary("");
+                  setFlagLine("");
+                  setFlagAmount("");
+                }}
+              >
+                <p className="text-sm text-gt-muted">
+                  Creates a draft for admin. The customer is not notified until an admin sends the estimate.
+                </p>
+                <Field label="What was found">
+                  <textarea
+                    className={`${inputClass} min-h-24 py-3`}
+                    value={flagSummary}
+                    onChange={(event) => setFlagSummary(event.target.value)}
+                    placeholder="Describe the issue you found"
+                  />
+                </Field>
+                <Field label="Repair item (optional)">
+                  <input
+                    className={inputClass}
+                    value={flagLine}
+                    onChange={(event) => setFlagLine(event.target.value)}
+                    placeholder="Suggested repair"
+                  />
+                </Field>
+                <Field label="Rough amount (optional)">
+                  <input
+                    className={inputClass}
+                    value={flagAmount}
+                    onChange={(event) => setFlagAmount(event.target.value)}
+                    inputMode="decimal"
+                  />
+                </Field>
+                <Button type="submit">Flag for admin</Button>
+              </form>
+            </Card>
+          ) : null}
           {closed ? auditCard : null}
         </>
       ) : (
@@ -381,6 +437,75 @@ export default function RepairOrderPage() {
                   </select>
                 </Field>
               </div>
+              {!closed ? (
+                <div className="mt-4 grid gap-3 md:grid-cols-3">
+                  <Field label="Pause reason">
+                    <select
+                      className={inputClass}
+                      value={order.pauseReason ?? ""}
+                      onChange={(event) =>
+                        run({
+                          type: "update_repair_order",
+                          payload: {
+                            id: order.id,
+                            pauseReason: (event.target.value || null) as
+                              | "waiting_on_parts"
+                              | "waiting_on_approval"
+                              | null,
+                          },
+                        })
+                      }
+                    >
+                      <option value="">Not paused</option>
+                      <option value="waiting_on_parts">Waiting on parts</option>
+                      <option value="waiting_on_approval">Waiting on approval</option>
+                    </select>
+                  </Field>
+                  <Field label="Customer ETA">
+                    <div className="flex gap-2">
+                      <input
+                        className={inputClass}
+                        type="datetime-local"
+                        value={etaAt}
+                        onChange={(event) => setEtaAt(event.target.value)}
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() =>
+                          run({
+                            type: "update_repair_order",
+                            payload: {
+                              id: order.id,
+                              etaAt: etaAt ? new Date(etaAt).toISOString() : null,
+                            },
+                          })
+                        }
+                      >
+                        Save
+                      </Button>
+                    </div>
+                  </Field>
+                  <Field label="Pay before pickup">
+                    <select
+                      className={inputClass}
+                      value={order.paymentRequiredBeforePickup === false ? "no" : "yes"}
+                      onChange={(event) =>
+                        run({
+                          type: "update_repair_order",
+                          payload: {
+                            id: order.id,
+                            paymentRequiredBeforePickup: event.target.value === "yes",
+                          },
+                        })
+                      }
+                    >
+                      <option value="yes">Required</option>
+                      <option value="no">Not required</option>
+                    </select>
+                  </Field>
+                </div>
+              ) : null}
             </Card>
 
             <Card>
@@ -632,6 +757,55 @@ export default function RepairOrderPage() {
                     />
                   </Field>
                   <Button type="submit">Notify customer and send estimate</Button>
+                </form>
+              ) : null}
+              {subAdmin && !closed ? (
+                <form
+                  className="mt-4 grid gap-3 border-t border-gt-border pt-4"
+                  onSubmit={async (event) => {
+                    event.preventDefault();
+                    await run({
+                      type: "flag_problem",
+                      payload: {
+                        repairOrderId: order.id,
+                        summary: flagSummary,
+                        lineName: flagLine,
+                        amount: flagAmount ? Number(flagAmount) : undefined,
+                      },
+                    });
+                    setFlagSummary("");
+                    setFlagLine("");
+                    setFlagAmount("");
+                  }}
+                >
+                  <p className="text-sm text-gt-muted">
+                    Flag a problem for admin review. This stays draft until an admin sends the estimate.
+                  </p>
+                  <Field label="What was found">
+                    <textarea
+                      className={`${inputClass} min-h-24 py-3`}
+                      value={flagSummary}
+                      onChange={(event) => setFlagSummary(event.target.value)}
+                      placeholder="Describe the issue you found"
+                    />
+                  </Field>
+                  <Field label="Repair item (optional)">
+                    <input
+                      className={inputClass}
+                      value={flagLine}
+                      onChange={(event) => setFlagLine(event.target.value)}
+                      placeholder="Suggested repair"
+                    />
+                  </Field>
+                  <Field label="Rough amount (optional)">
+                    <input
+                      className={inputClass}
+                      value={flagAmount}
+                      onChange={(event) => setFlagAmount(event.target.value)}
+                      inputMode="decimal"
+                    />
+                  </Field>
+                  <Button type="submit">Flag problem for admin</Button>
                 </form>
               ) : null}
             </Card>

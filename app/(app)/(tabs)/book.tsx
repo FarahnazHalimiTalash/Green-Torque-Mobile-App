@@ -76,6 +76,7 @@ export default function BookScreen() {
     selectedVehicle?.mileage ? String(selectedVehicle.mileage) : '',
   );
   const [notes, setNotes] = useState('');
+  const [visitMode, setVisitMode] = useState<'drop_off' | 'wait'>('drop_off');
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -225,6 +226,7 @@ export default function BookScreen() {
         notes,
         photoUris: media.filter((item) => item.kind === 'photo').map((item) => item.uri),
         videoUris: media.filter((item) => item.kind === 'video').map((item) => item.uri),
+        visitMode,
       });
       router.push(`/(app)/appointment/${appointment.id}`);
     } catch (err) {
@@ -319,6 +321,18 @@ export default function BookScreen() {
           maxLength={7}
         />
         <CalendarPicker value={scheduledAt} onChange={setScheduledAt} bookedAt={bookedAt} />
+        <Select
+          label="Visit type"
+          value={visitMode}
+          options={[
+            { label: 'Drop off', value: 'drop_off' },
+            { label: 'Wait at shop', value: 'wait' },
+          ]}
+          onChange={(next) => setVisitMode(next as 'drop_off' | 'wait')}
+        />
+        <Text style={styles.hint}>
+          Each hour has limited capacity — full slots are marked in the time list.
+        </Text>
 
         <Input
           label="What’s going on?"

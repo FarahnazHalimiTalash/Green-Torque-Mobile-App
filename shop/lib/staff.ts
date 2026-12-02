@@ -20,6 +20,7 @@ export function shopNavLinks(role: UserRole) {
     { href: "/customers", label: "Customers" },
     { href: "/vehicles", label: "Vehicles" },
     { href: "/bays", label: "Bays" },
+    { href: "/reports", label: "Reports" },
   ];
 }
 
@@ -41,7 +42,8 @@ export function assertStaffAction(staff: { id: string; role: UserRole } | null, 
       action.type === "mark_notification" ||
       action.type === "save_payment_method" ||
       action.type === "remove_payment_method" ||
-      action.type === "pay_due"
+      action.type === "pay_due" ||
+      action.type === "delete_customer"
     ) {
       return;
     }
@@ -65,8 +67,8 @@ export function assertStaffAction(staff: { id: string; role: UserRole } | null, 
       action.type === "add_media" &&
       (action.payload.kind === "photo" || action.payload.kind === "video_clip") &&
       action.payload.visibleToCustomer;
-    if (media) return;
-    throw new Error("Sub-admins can only upload work media or manage their own account.");
+    if (media || action.type === "flag_problem") return;
+    throw new Error("Sub-admins can upload work media, flag problems, or manage their own account.");
   }
 
   if (

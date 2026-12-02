@@ -15,10 +15,18 @@ export type RepairStatus =
   | "inspection"
   | "ready"
   | "picked_up"
-  | "cancelled";
+  | "cancelled"
+  | "awaiting_approval"
+  | "waiting_on_parts"
+  | "quality_check"
+  | "invoiced";
+
+export type RepairPauseReason = "waiting_on_parts" | "waiting_on_approval";
 
 export type EstimateStatus = "draft" | "sent" | "approved" | "declined" | "expired";
+export type EstimateUrgency = "now" | "soon" | "wait";
 export type MediaKind = "photo" | "video_clip" | "diagnostic_report";
+export type AppointmentVisitMode = "drop_off" | "wait";
 
 export type Profile = {
   id: string;
@@ -42,6 +50,7 @@ export type Vehicle = {
   nickname?: string;
   evType: EvType;
   photoUrl?: string;
+  licensePlate?: string;
   /** Last completed preventive-maintenance date (ISO). */
   lastPmAt?: string;
   /** Odometer when last PM was completed. */
@@ -61,6 +70,7 @@ export type Appointment = {
   photoUris: string[];
   videoUris: string[];
   createdAt: string;
+  visitMode?: AppointmentVisitMode;
 };
 
 export type TechnicianNote = {
@@ -84,12 +94,18 @@ export type EstimateLine = {
   id: string;
   name: string;
   amount: number;
+  why?: string;
+  urgency?: EstimateUrgency;
+  photoUri?: string;
+  customerDecision?: "approved" | "declined" | "pending";
 };
 
 export type EstimateConsent = {
   signatureFullName: string;
   signedAt: string;
   termsVersion: string;
+  estimateVersion?: string;
+  deviceLabel?: string;
 };
 
 export type Estimate = {
@@ -99,6 +115,7 @@ export type Estimate = {
   lines: EstimateLine[];
   sentAt?: string;
   respondedAt?: string;
+  version?: number;
   /** Required when the customer approves further work after diagnosis. */
   consent?: EstimateConsent;
 };
@@ -216,6 +233,9 @@ export type RepairOrder = {
   serviceSummary: string;
   bayName?: string;
   status: RepairStatus;
+  pauseReason?: RepairPauseReason | null;
+  etaAt?: string;
+  paymentRequiredBeforePickup?: boolean;
   openedAt: string;
   readyAt?: string;
   pickedUpAt?: string;

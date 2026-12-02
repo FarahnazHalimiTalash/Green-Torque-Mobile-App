@@ -106,11 +106,40 @@ export type Action =
   | { type: "signup_customer"; payload: { fullName: string; email: string; phone: string; password: string } }
   | { type: "add_vehicle"; payload: { customerId: string; vin: string; year: number; make: string; model: string; mileage: number; nickname?: string; evType: "ev" | "hybrid" | "ice" } }
   | { type: "update_vehicle"; payload: { customerId: string; vehicleId: string; vin: string; mileage: number } }
-  | { type: "book_appointment"; payload: { customerId: string; vehicleId: string; serviceTypeId: string; scheduledAt: string; notes: string; photoUris: string[]; videoUris: string[] } }
+  | {
+      type: "book_appointment";
+      payload: {
+        customerId: string;
+        vehicleId: string;
+        serviceTypeId: string;
+        scheduledAt: string;
+        notes: string;
+        photoUris: string[];
+        videoUris: string[];
+        visitMode?: "drop_off" | "wait";
+      };
+    }
   | { type: "update_appointment"; payload: { id: string; status: ShopState["appointments"][number]["status"] } }
   | { type: "check_in"; payload: { appointmentId: string; technicianId?: string; bayId?: string } }
   | { type: "create_repair_order"; payload: { customerId: string; vehicleId: string; serviceSummary: string; technicianId?: string; bayId?: string; appointmentId?: string } }
-  | { type: "update_repair_order"; payload: { id: string; status?: ShopState["repairOrders"][number]["status"]; assignedTechnicianId?: string; assignedSubAdminId?: string; bayId?: string; serviceSummary?: string } }
+  | {
+      type: "update_repair_order";
+      payload: {
+        id: string;
+        status?: ShopState["repairOrders"][number]["status"];
+        assignedTechnicianId?: string;
+        assignedSubAdminId?: string;
+        bayId?: string;
+        serviceSummary?: string;
+        pauseReason?: "waiting_on_parts" | "waiting_on_approval" | null;
+        etaAt?: string | null;
+        paymentRequiredBeforePickup?: boolean;
+      };
+    }
+  | {
+      type: "flag_problem";
+      payload: { repairOrderId: string; summary: string; lineName?: string; amount?: number };
+    }
   | {
       type: "correct_history";
       payload: {
@@ -144,8 +173,10 @@ export type Action =
         customerId: string;
         estimateId?: string;
         signatureFullName?: string;
+        lineDecisions?: Array<{ lineId: string; decision: "approved" | "declined" }>;
       };
     }
+  | { type: "delete_customer"; payload: { customerId: string } }
   | { type: "send_message"; payload: { customerId: string; sender: "customer" | "shop"; body: string; repairOrderId?: string } }
   | { type: "mark_notification"; payload: { id?: string; userId: string; all?: boolean } }
   | { type: "save_payment_method"; payload: { customerId: string; cardNumber: string; expMonth: string | number; expYear: string | number; cardholderName: string; cvc?: string } }
@@ -233,7 +264,7 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
     }
     case "book_appointment": {
       if (dropOffSlotTaken(next.appointments, action.payload.scheduledAt)) {
-        throw new Error("That drop-off time is already booked.");
+        throw new Error("That drop-off time is full. Choose another slot.");
       }
       const appointment = {
         id: createId("apt"),
@@ -246,6 +277,7 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
         photoUris: action.payload.photoUris,
         videoUris: action.payload.videoUris,
         createdAt: new Date().toISOString(),
+        visitMode: action.payload.visitMode ?? "drop_off",
       };
       next.appointments.unshift(appointment);
       notify(
@@ -348,13 +380,42 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
       if (action.payload.bayId !== undefined) {
         Object.assign(order, resolveBay(next, action.payload.bayId || undefined));
       }
+      if (action.payload.pauseReason !== undefined) {
+        order.pauseReason = action.payload.pauseReason;
+      }
+      if (action.payload.etaAt !== undefined) {
+        order.etaAt = action.payload.etaAt || undefined;
+      }
+      if (action.payload.paymentRequiredBeforePickup !== undefined) {
+        order.paymentRequiredBeforePickup = action.payload.paymentRequiredBeforePickup;
+      }
       if (action.payload.status) {
         order.status = action.payload.status;
-        if (action.payload.status === "ready") {
-          order.readyAt = new Date().toISOString();
+        if (
+          action.payload.status === "awaiting_approval" ||
+          action.payload.status === "waiting_on_parts"
+        ) {
+          order.pauseReason =
+            action.payload.status === "waiting_on_parts" ? "waiting_on_parts" : "waiting_on_approval";
+        } else if (
+          action.payload.status === "in_progress" ||
+          action.payload.status === "ready" ||
+          action.payload.status === "quality_check"
+        ) {
+          order.pauseReason = null;
+        }
+        if (action.payload.status === "ready" || action.payload.status === "invoiced") {
+          order.readyAt = order.readyAt ?? new Date().toISOString();
+          if (order.paymentRequiredBeforePickup === undefined) {
+            order.paymentRequiredBeforePickup = true;
+          }
           notify(next, order.customerId, "Ready for pickup", `Repair order #${order.number} is ready.`, `/(app)/repair/${order.id}`);
         }
         if (action.payload.status === "picked_up") {
+          const due = dueChargesForOrder(order, next.payments ?? []);
+          if ((order.paymentRequiredBeforePickup !== false) && due.length > 0) {
+            throw new Error("Balance must be paid before pickup.");
+          }
           order.pickedUpAt = new Date().toISOString();
           if (isPmService(undefined, order.serviceSummary)) {
             const vehicle = next.vehicles.find((item) => item.id === order.vehicleId);
@@ -364,6 +425,52 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
         if (action.payload.status === "in_progress") {
           notify(next, order.customerId, "Repair in progress", `Work has started on repair order #${order.number}.`, `/(app)/repair/${order.id}`);
         }
+      }
+      break;
+    }
+    case "flag_problem": {
+      const order = next.repairOrders.find((item) => item.id === action.payload.repairOrderId);
+      if (!order) throw new Error("Repair order not found.");
+      assertOpenRepair(order, "Flag problem");
+      const summary = action.payload.summary.trim();
+      if (!summary) throw new Error("Describe the problem found.");
+      const lineName = (action.payload.lineName ?? "Additional repair").trim() || "Additional repair";
+      const amount = Number(action.payload.amount ?? 0);
+      const estimateId = createId("est");
+      const problem = {
+        id: createId("fp"),
+        summary,
+        createdAt: new Date().toISOString(),
+        estimate: {
+          id: estimateId,
+          amount: Number.isFinite(amount) && amount > 0 ? amount : 0,
+          status: "draft" as const,
+          version: 1,
+          lines: [
+            {
+              id: createId("line"),
+              name: lineName,
+              amount: Number.isFinite(amount) && amount > 0 ? amount : 0,
+              customerDecision: "pending" as const,
+            },
+          ],
+        },
+      };
+      order.foundProblems = [problem, ...(order.foundProblems ?? [])];
+      order.notes.unshift({
+        id: createId("note"),
+        body: `Flagged problem (draft — admin must send estimate): ${summary}`,
+        createdAt: new Date().toISOString(),
+        visibleToCustomer: false,
+      });
+      for (const admin of next.staff.filter((person) => person.role === "admin")) {
+        notify(
+          next,
+          admin.id,
+          "Problem flagged",
+          `RO #${order.number}: ${summary}. Review and send an estimate.`,
+          `/repair-orders/${order.id}`,
+        );
       }
       break;
     }
@@ -622,11 +729,15 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
       if (!order || order.customerId !== action.payload.customerId) {
         throw new Error("Repair order not found.");
       }
-      if (order.status !== "ready" && order.status !== "picked_up") {
+      if (order.status !== "ready" && order.status !== "picked_up" && order.status !== "invoiced") {
         throw new Error("Pickup acknowledgment is only available when the vehicle is ready.");
       }
       if (order.pickupAcknowledgment) {
         throw new Error("Pickup acknowledgment is locked and cannot be edited.");
+      }
+      const unpaid = dueChargesForOrder(order, next.payments ?? []);
+      if ((order.paymentRequiredBeforePickup !== false) && unpaid.length > 0) {
+        throw new Error("Pay the balance before confirming pickup.");
       }
       const note = action.payload.note.trim();
       const signatureFullName = action.payload.signatureFullName.trim();
@@ -665,6 +776,12 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
         throw new Error("Estimate is not waiting for a decision.");
       }
       const respondedAt = new Date().toISOString();
+      if (action.payload.lineDecisions?.length) {
+        for (const decision of action.payload.lineDecisions) {
+          const line = estimate.lines.find((item) => item.id === decision.lineId);
+          if (line) line.customerDecision = decision.decision;
+        }
+      }
       if (action.payload.status === "approved") {
         const signatureFullName = (action.payload.signatureFullName ?? "").trim();
         if (signatureFullName.length < 3) {
@@ -674,13 +791,35 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
         if (!customer || normalizePersonName(signatureFullName) !== normalizePersonName(customer.fullName)) {
           throw new Error("Signature must match your full name on the account.");
         }
+        const approvedLines = estimate.lines.filter((line) => line.customerDecision !== "declined");
+        if (action.payload.lineDecisions?.length && approvedLines.length === 0) {
+          throw new Error("Approve at least one line item, or decline the whole estimate.");
+        }
+        if (action.payload.lineDecisions?.length) {
+          for (const line of estimate.lines) {
+            if (!line.customerDecision || line.customerDecision === "pending") {
+              line.customerDecision = "approved";
+            }
+          }
+          estimate.amount = estimate.lines
+            .filter((line) => line.customerDecision === "approved")
+            .reduce((sum, line) => sum + line.amount, 0);
+        }
         estimate.consent = {
           signatureFullName,
           signedAt: respondedAt,
           termsVersion: ESTIMATE_CONSENT_VERSION,
+          estimateVersion: String(estimate.version ?? 1),
         };
+        order.pauseReason = null;
+        if (order.status === "awaiting_approval" || order.status === "diagnosis") {
+          order.status = "in_progress";
+        }
       } else {
         estimate.consent = undefined;
+        for (const line of estimate.lines) {
+          line.customerDecision = "declined";
+        }
       }
       estimate.status = action.payload.status;
       estimate.respondedAt = respondedAt;
@@ -804,6 +943,26 @@ export function applyAction(state: ShopState, action: Action, actor: HistoryActo
       if (fullName) staffMember.fullName = fullName;
       if (phone !== undefined) staffMember.phone = phone;
       if (action.payload.avatarUrl !== undefined) staffMember.avatarUrl = action.payload.avatarUrl;
+      break;
+    }
+    case "delete_customer": {
+      if (actor) throw new Error("Customers delete their own accounts.");
+      const customerId = action.payload.customerId;
+      const open = next.repairOrders.some(
+        (order) =>
+          order.customerId === customerId &&
+          order.status !== "picked_up" &&
+          order.status !== "cancelled",
+      );
+      if (open) {
+        throw new Error("Finish or cancel open repairs before deleting this account.");
+      }
+      next.customers = next.customers.filter((item) => item.id !== customerId);
+      next.vehicles = next.vehicles.filter((item) => item.customerId !== customerId);
+      next.appointments = next.appointments.filter((item) => item.customerId !== customerId);
+      next.conversations = next.conversations.filter((item) => item.customerId !== customerId);
+      next.notifications = next.notifications.filter((item) => item.userId !== customerId);
+      next.payments = (next.payments ?? []).filter((item) => item.customerId !== customerId);
       break;
     }
     default:
