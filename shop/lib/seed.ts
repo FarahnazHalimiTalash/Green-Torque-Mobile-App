@@ -20,8 +20,8 @@ export function createShopState(): ShopState {
     shop: {
       id: "shop_green_torque",
       name: "Green Torque Hybrid & EV Repair",
-      phone: "(555) 014-2208",
-      address: "Shop address TBD",
+      phone: "(916) 896-9086",
+      address: "2031 Fulton Ave, Sacramento, CA 95825",
     },
     staff: [
       {

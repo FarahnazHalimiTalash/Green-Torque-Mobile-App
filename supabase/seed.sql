@@ -1,8 +1,8 @@
 insert into public.shops (name, phone, address, timezone)
 values (
   'Green Torque Hybrid & EV Repair',
-  '(555) 014-2208',
-  'Shop address TBD',
+  '(916) 896-9086',
+  '2031 Fulton Ave, Sacramento, CA 95825',
   'America/Los_Angeles'
 );
 
