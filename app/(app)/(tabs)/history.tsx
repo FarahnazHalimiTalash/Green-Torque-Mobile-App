@@ -39,15 +39,16 @@ export default function HistoryScreen() {
         <PageHeader title="History" />
         <View style={styles.summary}>
           <Text style={styles.summaryText}>
-            {repairOrders.length} visits · {formatMoney(spent)} paid
+            {repairOrders.length} service visit{repairOrders.length === 1 ? '' : 's'} ·{' '}
+            {formatMoney(spent)} paid
           </Text>
         </View>
         <View style={styles.filters}>
           {(
             [
               ['all', 'All'],
-              ['active', 'Active'],
-              ['completed', 'Done'],
+              ['active', 'In progress'],
+              ['completed', 'Completed'],
               ['cancelled', 'Cancelled'],
             ] as const
           ).map(([key, label]) => (
@@ -64,7 +65,7 @@ export default function HistoryScreen() {
       {history.length === 0 && appointments.length === 0 ? (
         <FadeIn delay={80}>
           <Card tone="quiet">
-            <Text style={styles.empty}>No history yet</Text>
+            <Text style={styles.empty}>Your service history will show up here.</Text>
           </Card>
         </FadeIn>
       ) : null}

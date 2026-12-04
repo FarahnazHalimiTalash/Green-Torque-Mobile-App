@@ -50,7 +50,7 @@ export default function SignupScreen() {
             value={fullName}
             onChangeText={setFullName}
             autoCapitalize="words"
-            placeholder="Farahnaz"
+            placeholder="Your full name"
           />
           <Input
             label="Email"
@@ -64,14 +64,14 @@ export default function SignupScreen() {
             value={phone}
             onChangeText={setPhone}
             keyboardType="phone-pad"
-            placeholder="(555) 000-0000"
+            placeholder="(916) 000-0000"
           />
           <Input
             label="Password"
             value={password}
             onChangeText={setPassword}
             secureTextEntry
-            placeholder="At least 6 characters"
+            placeholder="Create a password"
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <Button label="Create account" onPress={onSubmit} loading={loading} />

@@ -22,11 +22,11 @@ export function getPmDueInfo(vehicle: Vehicle, now = new Date()): PmDueInfo {
 
   let label: string;
   if (isDue) {
-    label = 'PM due now';
+    label = 'Maintenance due';
   } else if (milesRemaining <= daysRemaining * 30) {
-    label = `PM in ${Math.max(milesRemaining, 0).toLocaleString()} mi`;
+    label = `Maintenance in ${Math.max(milesRemaining, 0).toLocaleString()} mi`;
   } else {
-    label = `PM in ${Math.max(daysRemaining, 0)} days`;
+    label = `Maintenance in ${Math.max(daysRemaining, 0)} days`;
   }
 
   return { dueByMiles, dueByDate, milesRemaining, daysRemaining, isDue, label };

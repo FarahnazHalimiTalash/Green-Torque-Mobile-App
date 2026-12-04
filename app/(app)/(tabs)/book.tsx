@@ -325,26 +325,26 @@ export default function BookScreen() {
           label="Visit type"
           value={visitMode}
           options={[
-            { label: 'Drop off', value: 'drop_off' },
-            { label: 'Wait at shop', value: 'wait' },
+            { label: 'Drop-off', value: 'drop_off' },
+            { label: 'Wait at the shop', value: 'wait' },
           ]}
           onChange={(next) => setVisitMode(next as 'drop_off' | 'wait')}
         />
         <Text style={styles.hint}>
-          Each hour has limited capacity — full slots are marked in the time list.
+          Popular times fill up quickly. Unavailable slots are marked as full.
         </Text>
 
         <Input
           label="What’s going on?"
           value={notes}
           onChangeText={setNotes}
-          placeholder="Noisy while charging, warning light, leak..."
+          placeholder="Warning light, charging noise, leak…"
           autoCapitalize="sentences"
           multiline
         />
 
         <Text style={styles.label}>Photos & videos (optional)</Text>
-        <Text style={styles.hint}>You can request an appointment without attaching anything.</Text>
+        <Text style={styles.hint}>Helpful, but not required to request an appointment.</Text>
         <View style={styles.photos}>
           {media.map((item) => (
             <MediaThumb
@@ -377,7 +377,7 @@ export default function BookScreen() {
       <FadeIn delay={140}>
         <Card style={{ marginTop: 12 }} tone="quiet">
           <Text style={styles.note}>
-            The shop will confirm the time. You’ll see status updates here after drop-off.
+            We’ll confirm your appointment shortly. After drop-off, track progress here.
           </Text>
         </Card>
       </FadeIn>

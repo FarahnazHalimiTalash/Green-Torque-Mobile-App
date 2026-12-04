@@ -5,8 +5,8 @@ import type { Estimate } from '@/types';
 
 const furtherCopy: Record<'sent' | 'approved' | 'declined', { title: string; body?: string; tone: 'pending' | 'ok' | 'no' }> = {
   sent: {
-    title: 'Estimate needs your decision',
-    body: 'Approve to continue, or decline this extra work.',
+    title: 'Your approval is needed',
+    body: 'Review the estimate, then approve to continue or decline.',
     tone: 'pending',
   },
   approved: {
@@ -21,16 +21,16 @@ const furtherCopy: Record<'sent' | 'approved' | 'declined', { title: string; bod
 
 const foundCopy: Record<'sent' | 'approved' | 'declined', { title: string; body?: string; tone: 'pending' | 'ok' | 'no' }> = {
   sent: {
-    title: 'New problem found',
-    body: 'Approve the estimate to repair it, or decline.',
+    title: 'Additional finding',
+    body: 'The shop found more work. Approve to repair it, or decline.',
     tone: 'pending',
   },
   approved: {
-    title: 'New-problem estimate approved',
+    title: 'Additional work approved',
     tone: 'ok',
   },
   declined: {
-    title: 'New-problem estimate declined',
+    title: 'Additional work declined',
     tone: 'no',
   },
 };

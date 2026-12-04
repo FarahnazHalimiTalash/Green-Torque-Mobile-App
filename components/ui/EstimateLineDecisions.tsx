@@ -14,7 +14,7 @@ type Props = {
 
 const urgencyCopy = {
   now: 'Recommended now',
-  soon: 'Soon',
+  soon: 'Recommended soon',
   wait: 'Can wait',
 } as const;
 

@@ -89,7 +89,7 @@ export default function AccountScreen() {
   function confirmDelete() {
     Alert.alert(
       'Delete account?',
-      'This removes your profile from this shop app. Open repairs must be finished first.',
+      'This permanently removes your profile. Finish or cancel any open repairs first.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -142,7 +142,7 @@ export default function AccountScreen() {
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={styles.avatarTitle}>Profile photo</Text>
             <Pressable onPress={pickPhoto} hitSlop={6}>
-              <Text style={styles.link}>Choose photo</Text>
+              <Text style={styles.link}>Change photo</Text>
             </Pressable>
           </View>
         </View>
@@ -174,7 +174,7 @@ export default function AccountScreen() {
         {(
           [
             ['statusUpdates', 'Repair status updates'],
-            ['estimates', 'Estimate decisions'],
+            ['estimates', 'Estimate requests'],
             ['reminders', 'Maintenance reminders'],
           ] as const
         ).map(([key, label]) => (
@@ -190,9 +190,9 @@ export default function AccountScreen() {
       </Card>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {saved ? <Text style={styles.success}>Account saved.</Text> : null}
+      {saved ? <Text style={styles.success}>Changes saved.</Text> : null}
 
-      <Button label={saving ? 'Saving…' : 'Save account'} loading={saving} onPress={onSave} />
+      <Button label={saving ? 'Saving…' : 'Save changes'} loading={saving} onPress={onSave} />
       <Button label="Sign out" variant="ghost" onPress={signOut} style={{ marginTop: 10 }} />
       <Button
         label={deleting ? 'Deleting…' : 'Delete account'}

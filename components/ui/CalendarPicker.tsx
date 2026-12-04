@@ -100,14 +100,14 @@ export function CalendarPicker({ value, onChange, bookedAt = [] }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>Drop-off</Text>
+      <Text style={styles.label}>Preferred date</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Drop-off"
         onPress={toggleCalendar}
         style={styles.field}>
         <Text style={[styles.fieldValue, !highlight && styles.placeholder]} numberOfLines={1}>
-          {highlight ? formatDate(highlight) : 'Select drop-off date'}
+          {highlight ? formatDate(highlight) : 'Select a date'}
         </Text>
         <Icon name="chevronDown" size={18} color={colors.textMuted} />
       </Pressable>
@@ -169,11 +169,11 @@ export function CalendarPicker({ value, onChange, bookedAt = [] }: Props) {
       ) : null}
 
       <Select
-        label="Drop-off time"
+        label="Preferred time"
         value={timeValue}
         options={timeOptions}
         onChange={pickHour}
-        placeholder={highlight ? 'Select drop-off time' : 'Select a date first'}
+        placeholder={highlight ? 'Select a time' : 'Select a date first'}
         disabled={!highlight}
         open={timeOpen}
         onOpenChange={setTimeOpen}

@@ -24,7 +24,7 @@ export default function VehiclesScreen() {
       {vehicles.length === 0 ? (
         <FadeIn delay={80}>
           <Card>
-            <Text style={styles.empty}>No vehicles yet</Text>
+            <Text style={styles.empty}>Add your first vehicle to get started.</Text>
           </Card>
         </FadeIn>
       ) : (
@@ -42,13 +42,13 @@ export default function VehiclesScreen() {
                   <Text style={styles.meta}>{formatVehicleIdentity(vehicle)}</Text>
                   <Text style={[styles.pm, pm.isDue && styles.pmDue]}>{pm.label}</Text>
                   <Button
-                    label={selected ? 'Selected' : 'Use on home'}
+                    label={selected ? 'Primary vehicle' : 'Set as primary'}
                     variant={selected ? 'secondary' : 'ghost'}
                     onPress={() => selectVehicle(vehicle.id)}
                   />
                   {pm.isDue ? (
                     <Button
-                      label="Book PM"
+                      label="Book maintenance"
                       compact
                       onPress={() => router.push('/(app)/(tabs)/book')}
                     />

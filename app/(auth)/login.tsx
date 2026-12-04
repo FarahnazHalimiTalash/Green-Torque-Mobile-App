@@ -58,7 +58,7 @@ export default function LoginScreen() {
           <Pressable
             onPress={() =>
               setError(
-                'Password reset is not online yet. Call or text the shop and an advisor will help you reset access.',
+                'To reset your password, call or text the shop and an advisor will help you.',
               )
             }
             hitSlop={8}>

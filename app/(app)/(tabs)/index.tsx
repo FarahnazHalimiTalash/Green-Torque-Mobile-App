@@ -71,13 +71,13 @@ export default function HomeScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.hello}>Hi, {firstName}</Text>
             <Text style={styles.welcomeSub}>
-              {activeRepair ? 'Here’s where your vehicle stands.' : 'Book service or check on your vehicles.'}
+              {activeRepair ? 'Current status for your vehicle.' : 'Book service or manage your vehicles.'}
             </Text>
           </View>
           {liveWithShop ? (
             <View style={styles.livePill}>
               <View style={styles.liveDot} />
-              <Text style={styles.liveText}>Live</Text>
+              <Text style={styles.liveText}>Connected</Text>
             </View>
           ) : null}
         </View>
@@ -113,8 +113,8 @@ export default function HomeScreen() {
                 style={styles.bannerWarn}>
                 <Icon name="alert" size={18} color={colors.warning} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.bannerTitle}>Action needed — approve estimate</Text>
-                  <Text style={styles.bannerBody}>Open the repair to review and sign.</Text>
+                  <Text style={styles.bannerTitle}>Estimate ready for review</Text>
+                  <Text style={styles.bannerBody}>Review the details and approve or decline.</Text>
                 </View>
                 <Icon name="chevronRight" size={18} color={colors.textDim} />
               </Pressable>
@@ -124,8 +124,8 @@ export default function HomeScreen() {
               <Pressable onPress={() => router.push('/(app)/payments')} style={styles.bannerPay}>
                 <Icon name="card" size={18} color={colors.primaryDeep} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.bannerTitle}>Pay before pickup</Text>
-                  <Text style={styles.bannerBody}>{formatMoney(balance)} due on this visit.</Text>
+                  <Text style={styles.bannerTitle}>Payment due before pickup</Text>
+                  <Text style={styles.bannerBody}>{formatMoney(balance)} remaining on this visit.</Text>
                 </View>
                 <Icon name="chevronRight" size={18} color={colors.textDim} />
               </Pressable>
@@ -144,7 +144,7 @@ export default function HomeScreen() {
                 onPress={() => router.push(`/(app)/repair/${activeRepair.id}`)}
               />
               <Button
-                label="Message shop"
+                label="Message"
                 variant="ghost"
                 compact
                 style={styles.actionBtn}
@@ -157,7 +157,7 @@ export default function HomeScreen() {
             <View style={styles.emptyService}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.rowTitle}>No active service</Text>
-                <Text style={styles.muted}>You’re all clear — book when you’re ready.</Text>
+                <Text style={styles.muted}>Nothing in the shop right now.</Text>
               </View>
               <Button
                 label="Book"
@@ -253,7 +253,7 @@ export default function HomeScreen() {
                   {formatMoney(balance)} due · RO #{activeRepair.number}
                 </Text>
               ) : (
-                <Text style={styles.muted}>Cards and receipts</Text>
+                <Text style={styles.muted}>Saved cards and receipts</Text>
               )}
             </View>
             <Icon name="chevronRight" size={18} color={colors.textDim} />

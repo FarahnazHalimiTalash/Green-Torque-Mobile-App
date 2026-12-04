@@ -54,7 +54,7 @@ export default function RepairDetailScreen() {
   if (!order) {
     return (
       <Screen>
-        <Text style={styles.title}>Repair order not found.</Text>
+        <Text style={styles.title}>This repair order isn’t available.</Text>
       </Screen>
     );
   }
@@ -85,7 +85,7 @@ export default function RepairDetailScreen() {
       setPickupNote('');
       setPickupSignature('');
     } catch (error) {
-      Alert.alert('Could not sign', error instanceof Error ? error.message : 'Try again.');
+      Alert.alert('Couldn’t confirm', error instanceof Error ? error.message : 'Please try again.');
     } finally {
       setSubmittingPickup(false);
     }
@@ -101,7 +101,7 @@ export default function RepairDetailScreen() {
       </Text>
       {pauseLabel ? <Text style={styles.pause}>{pauseLabel}</Text> : null}
       {order.etaAt ? <Text style={styles.meta}>ETA {formatDateTime(order.etaAt)}</Text> : null}
-      {closed ? <Text style={styles.meta}>View only</Text> : null}
+      {closed ? <Text style={styles.meta}>Completed — view only</Text> : null}
 
       <Card>
         <Text style={styles.label}>Status</Text>
@@ -125,7 +125,7 @@ export default function RepairDetailScreen() {
             </Text>
           ))}
           {payGate ? (
-            <Text style={styles.pause}>Pay {formatMoney(balance)} before pickup.</Text>
+            <Text style={styles.pause}>Please pay {formatMoney(balance)} before pickup.</Text>
           ) : null}
           {due.length ? (
             <Button
@@ -142,18 +142,18 @@ export default function RepairDetailScreen() {
 
       {diagnosis?.status === 'sent' ? (
         <Card>
-          <Text style={styles.label}>Diagnosis charge</Text>
+          <Text style={styles.label}>Diagnosis fee</Text>
           <Text style={styles.amount}>{formatMoney(diagnosis.amount)}</Text>
           <Text style={styles.body}>{diagnosis.description || 'Vehicle diagnosis'}</Text>
           <Text style={styles.meta}>
-            This is the fee for diagnosing the vehicle after check-in. It still applies if you decline extra repairs.
+            Covers inspection after check-in. This fee still applies if you decline recommended repairs.
           </Text>
         </Card>
       ) : null}
 
       {estimate ? (
         <Card>
-          <Text style={styles.label}>Further service estimate</Text>
+          <Text style={styles.label}>Recommended repairs</Text>
           <Text style={styles.amount}>
             {formatMoney(
               estimate.status === 'sent'
@@ -171,8 +171,8 @@ export default function RepairDetailScreen() {
           {!closed && estimate.status === 'sent' ? (
             <EstimateConsentForm
               accountFullName={profile?.fullName}
-              approveLabel="Sign and approve selected work"
-              declineLabel="Decline estimate"
+              approveLabel="Approve selected work"
+              declineLabel="Decline"
               onApprove={(signatureFullName) =>
                 respondToEstimate(
                   order.id,
@@ -190,11 +190,10 @@ export default function RepairDetailScreen() {
           ) : null}
           {estimate.status === 'approved' && estimate.consent ? (
             <View style={styles.consentRecord}>
-              <Text style={styles.label}>Signed work authorization</Text>
+              <Text style={styles.label}>Authorization on file</Text>
               <Text style={styles.signature}>{estimate.consent.signatureFullName}</Text>
               <Text style={styles.meta}>
-                Authorized {formatDateTime(estimate.consent.signedAt)} · Terms {estimate.consent.termsVersion} ·
-                Locked
+                Signed {formatDateTime(estimate.consent.signedAt)} · Terms {estimate.consent.termsVersion}
               </Text>
             </View>
           ) : null}
@@ -208,7 +207,7 @@ export default function RepairDetailScreen() {
           <Card key={problem.id}>
             <View style={styles.row}>
               <Icon name="alert" size={20} color={colors.warning} />
-              <Text style={styles.label}>New problem found</Text>
+              <Text style={styles.label}>Additional finding</Text>
             </View>
             <Text style={styles.body}>{problem.summary}</Text>
             <Text style={styles.amount}>
@@ -230,8 +229,8 @@ export default function RepairDetailScreen() {
             {!closed && problem.estimate.status === 'sent' ? (
               <EstimateConsentForm
                 accountFullName={profile?.fullName}
-                approveLabel="Sign and approve selected work"
-                declineLabel="Decline extra repair"
+                approveLabel="Approve selected work"
+                declineLabel="Decline"
                 onApprove={(signatureFullName) =>
                   respondToEstimate(
                     order.id,
@@ -249,11 +248,11 @@ export default function RepairDetailScreen() {
             ) : null}
             {problem.estimate.status === 'approved' && problem.estimate.consent ? (
               <View style={styles.consentRecord}>
-                <Text style={styles.label}>Signed work authorization</Text>
+                <Text style={styles.label}>Authorization on file</Text>
                 <Text style={styles.signature}>{problem.estimate.consent.signatureFullName}</Text>
                 <Text style={styles.meta}>
-                  Authorized {formatDateTime(problem.estimate.consent.signedAt)} · Terms{' '}
-                  {problem.estimate.consent.termsVersion} · Locked
+                  Signed {formatDateTime(problem.estimate.consent.signedAt)} · Terms{' '}
+                  {problem.estimate.consent.termsVersion}
                 </Text>
               </View>
             ) : null}
@@ -275,11 +274,11 @@ export default function RepairDetailScreen() {
 
       {payGate && (order.status === 'ready' || order.status === 'invoiced') ? (
         <Card>
-          <Text style={styles.label}>Pickup locked</Text>
+          <Text style={styles.label}>Pickup unavailable</Text>
           <Text style={styles.body}>
-            Pay the open balance before you can sign for pickup.
+            Please pay the remaining balance before confirming pickup.
           </Text>
-          <Button label="Go to payment" onPress={() => router.push('/(app)/payments')} />
+          <Button label="Pay now" onPress={() => router.push('/(app)/payments')} />
         </Card>
       ) : null}
 
@@ -287,32 +286,32 @@ export default function RepairDetailScreen() {
         <Card>
           <View style={styles.row}>
             <Icon name="edit" size={20} color={colors.primary} />
-            <Text style={styles.label}>Pickup acknowledgment</Text>
+            <Text style={styles.label}>Confirm pickup</Text>
           </View>
           <Text style={styles.body}>
-            When work is done, confirm you received your vehicle and that it is alright. Your note
-            and full-name signature are locked after you send them.
+            Confirm you received your vehicle and that everything looks good. Your note and signature
+            can’t be edited after you submit.
           </Text>
           <Input
             label="Note"
             value={pickupNote}
             onChangeText={setPickupNote}
-            placeholder="I received my vehicle and everything looks alright."
+            placeholder="I received my vehicle and everything looks good."
             multiline
             autoCapitalize="sentences"
           />
           <Input
-            label="Signature (full name)"
+            label="Full name signature"
             value={pickupSignature}
             onChangeText={setPickupSignature}
             placeholder={profile?.fullName ?? 'Type your full name'}
             autoCapitalize="words"
           />
           <Text style={styles.meta}>
-            Signature must match your account name{profile?.fullName ? `: ${profile.fullName}` : ''}.
+            Must match your account name{profile?.fullName ? `: ${profile.fullName}` : ''}.
           </Text>
           <Button
-            label="Sign and confirm pickup"
+            label="Confirm pickup"
             onPress={submitPickup}
             loading={submittingPickup}
             disabled={!pickupNote.trim() || !pickupSignature.trim()}
@@ -324,12 +323,12 @@ export default function RepairDetailScreen() {
         <Card>
           <View style={styles.row}>
             <Icon name="shield" size={20} color={colors.primary} />
-            <Text style={styles.label}>Signed pickup record</Text>
+            <Text style={styles.label}>Pickup confirmation</Text>
           </View>
           <Text style={styles.body}>{acknowledgment.note}</Text>
           <Text style={styles.signature}>{acknowledgment.signatureFullName}</Text>
           <Text style={styles.meta}>
-            Signed {formatDateTime(acknowledgment.signedAt)} · Locked — not editable
+            Signed {formatDateTime(acknowledgment.signedAt)}
           </Text>
         </Card>
       ) : null}
@@ -362,12 +361,12 @@ export default function RepairDetailScreen() {
         <Card>
           <Text style={styles.label}>Work photos & videos</Text>
           <Text style={styles.body}>
-            The shop will post photos and videos here when they record the work on your vehicle.
+            Photos and short video updates will appear here as the shop documents the work.
           </Text>
         </Card>
       )}
 
-      <Button label="Message shop" variant="ghost" onPress={() => router.push('/(app)/messages')} />
+      <Button label="Message the shop" variant="ghost" onPress={() => router.push('/(app)/messages')} />
     </Screen>
   );
 }

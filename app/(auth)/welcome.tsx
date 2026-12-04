@@ -85,7 +85,7 @@ export default function WelcomeScreen() {
         />
         {showDemo ? (
           <Button
-            label="Continue as Farahnaz (demo)"
+            label="Try demo account"
             variant="ghost"
             loading={loading}
             onPress={onDemo}

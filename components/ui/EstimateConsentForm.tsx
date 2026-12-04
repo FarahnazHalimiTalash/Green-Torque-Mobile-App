@@ -65,10 +65,9 @@ export function EstimateConsentForm({
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.heading}>Work authorization</Text>
+      <Text style={styles.heading}>Authorize the work</Text>
       <Text style={styles.lead}>
-        Before the shop continues further service on your vehicle, review these terms and sign with your
-        full name.
+        Review the terms below, then sign with your full name to authorize the selected repairs.
       </Text>
       <View style={styles.termsBox}>
         <Text style={styles.terms}>{ESTIMATE_CONSENT_TERMS}</Text>
@@ -84,14 +83,14 @@ export function EstimateConsentForm({
         <Text style={styles.checkLabel}>I have read and agree to these terms.</Text>
       </Pressable>
       <Input
-        label="Signature (full name)"
+        label="Full name signature"
         value={signature}
         onChangeText={setSignature}
         placeholder={accountFullName ?? 'Type your full name'}
         autoCapitalize="words"
       />
       <Text style={styles.meta}>
-        Signature must match your account name
+        Must match your account name
         {accountFullName ? `: ${accountFullName}` : ''}.
       </Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}

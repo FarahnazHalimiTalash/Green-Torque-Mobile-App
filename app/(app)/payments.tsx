@@ -70,7 +70,7 @@ export default function PaymentsScreen() {
       <Card>
         <Text style={styles.label}>Saved methods</Text>
         {paymentMethods.length === 0 ? (
-          <Text style={styles.body}>No card on file</Text>
+          <Text style={styles.body}>No cards saved yet</Text>
         ) : (
           paymentMethods.map((method) => {
             const active = (selected?.id ?? '') === method.id;
@@ -95,27 +95,27 @@ export default function PaymentsScreen() {
 
       <Card>
         <Text style={styles.label}>Add a card</Text>
-        <Input label="Name on card" value={name} onChangeText={setName} autoCapitalize="words" placeholder="Farahnaz" />
+        <Input label="Name on card" value={name} onChangeText={setName} autoCapitalize="words" placeholder="Name on card" />
         <Input
           label="Card number"
           value={number}
           onChangeText={(value) => setNumber(formatCardNumber(value))}
           keyboardType="number-pad"
-          placeholder="4242 4242 4242 4242"
+          placeholder="Card number"
         />
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <Input label="Exp month" value={expMonth} onChangeText={setExpMonth} keyboardType="number-pad" placeholder="12" />
+            <Input label="Exp. month" value={expMonth} onChangeText={setExpMonth} keyboardType="number-pad" placeholder="MM" />
           </View>
           <View style={{ flex: 1 }}>
-            <Input label="Exp year" value={expYear} onChangeText={setExpYear} keyboardType="number-pad" placeholder="28" />
+            <Input label="Exp. year" value={expYear} onChangeText={setExpYear} keyboardType="number-pad" placeholder="YY" />
           </View>
           <View style={{ flex: 1 }}>
-            <Input label="CVC" value={cvc} onChangeText={setCvc} keyboardType="number-pad" secureTextEntry placeholder="123" />
+            <Input label="CVC" value={cvc} onChangeText={setCvc} keyboardType="number-pad" secureTextEntry placeholder="CVC" />
           </View>
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Button label={busy ? 'Saving…' : 'Save payment method'} onPress={onSave} disabled={busy} />
+        <Button label={busy ? 'Saving…' : 'Save card'} onPress={onSave} disabled={busy} />
       </Card>
 
       {repairOrders.map((order) => {

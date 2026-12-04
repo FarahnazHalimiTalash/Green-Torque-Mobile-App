@@ -32,14 +32,14 @@ export function vehicleLabel(vehicle: { year: number; make: string; model: strin
 }
 
 export const repairStatusCopy: Record<RepairStatus, string> = {
-  checked_in: "Vehicle checked in",
-  diagnosis: "Diagnosis",
-  in_progress: "Repair in Progress",
-  inspection: "Quality inspection",
+  checked_in: "Checked in",
+  diagnosis: "In diagnosis",
+  in_progress: "In progress",
+  inspection: "Final inspection",
   ready: "Ready for pickup",
   picked_up: "Picked up",
   cancelled: "Cancelled",
-  awaiting_approval: "Awaiting approval",
+  awaiting_approval: "Needs approval",
   waiting_on_parts: "Waiting on parts",
   quality_check: "Quality check",
   invoiced: "Invoiced",
@@ -58,6 +58,6 @@ export const repairTimeline: RepairStatus[] = [
 ];
 
 export const pauseReasonCopy: Record<"waiting_on_parts" | "waiting_on_approval", string> = {
-  waiting_on_parts: "Paused — waiting on parts",
-  waiting_on_approval: "Paused — waiting on approval",
+  waiting_on_parts: "On hold — waiting for parts",
+  waiting_on_approval: "On hold — waiting for approval",
 };
